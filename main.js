@@ -572,31 +572,71 @@
     context.fill();
   }
 
+  function shadeColor(hex, amount) {
+    const value = Number.parseInt(hex.slice(1), 16);
+    const channels = [(value >> 16) & 255, (value >> 8) & 255, value & 255]
+      .map((channel) => Math.max(0, Math.min(255, channel + amount)));
+    return `rgb(${channels.join(',')})`;
+  }
+
   function drawBuilding(building) {
-    context.fillStyle = '#00000018';
-    context.fillRect(building.x + 8, building.y + 12, building.width, building.height);
+    const { x, y, width, height } = building;
+    const depth = 30;
+    const rise = 18;
+    context.fillStyle = '#00000020';
+    context.beginPath();
+    context.ellipse(x + width / 2 + 12, y + height + 8, width * 0.58, 14, 0, 0, Math.PI * 2);
+    context.fill();
+    context.fillStyle = shadeColor(building.color, -45);
+    context.beginPath();
+    context.moveTo(x + width, y);
+    context.lineTo(x + width + depth, y - rise);
+    context.lineTo(x + width + depth, y + height - rise);
+    context.lineTo(x + width, y + height);
+    context.closePath();
+    context.fill();
     context.fillStyle = building.color;
-    context.fillRect(building.x, building.y, building.width, building.height);
+    context.fillRect(x, y, width, height);
+    context.fillStyle = shadeColor(building.roof, -35);
+    context.beginPath();
+    context.moveTo(x + width + 10, y);
+    context.lineTo(x + width / 2, y - 48);
+    context.lineTo(x + width / 2 + depth, y - 48 - rise);
+    context.lineTo(x + width + 10 + depth, y - rise);
+    context.closePath();
+    context.fill();
+    context.fillStyle = shadeColor(building.roof, 25);
+    context.beginPath();
+    context.moveTo(x - 10, y);
+    context.lineTo(x - 10 + depth, y - rise);
+    context.lineTo(x + width / 2 + depth, y - 48 - rise);
+    context.lineTo(x + width / 2, y - 48);
+    context.closePath();
+    context.fill();
     context.fillStyle = building.roof;
     context.beginPath();
-    context.moveTo(building.x - 10, building.y);
-    context.lineTo(building.x + building.width / 2, building.y - 48);
-    context.lineTo(building.x + building.width + 10, building.y);
+    context.moveTo(x - 10, y);
+    context.lineTo(x + width / 2, y - 48);
+    context.lineTo(x + width + 10, y);
     context.closePath();
     context.fill();
     context.fillStyle = '#fff7d6';
-    context.fillRect(building.x + 18, building.y + 24, 30, 28);
-    context.fillRect(building.x + building.width - 48, building.y + 24, 30, 28);
+    context.fillRect(x + 18, y + 24, 30, 28);
+    context.fillRect(x + width - 48, y + 24, 30, 28);
     context.fillStyle = '#6d4c41';
-    context.fillRect(building.x + building.width / 2 - 15, building.y + building.height - 38, 30, 38);
+    context.fillRect(x + width / 2 - 15, y + height - 38, 30, 38);
     context.fillStyle = '#263238';
     context.font = 'bold 15px system-ui';
     context.textAlign = 'center';
-    context.fillText(building.name, building.x + building.width / 2, building.y + 18);
+    context.fillText(building.name, x + width / 2, y + 18);
   }
 
   function drawTree(tree, time, index) {
     const sway = Math.sin(time / 700 + index) * 3;
+    context.fillStyle = '#00000018';
+    context.beginPath();
+    context.ellipse(tree.x, tree.y + 35, 32, 9, 0, 0, Math.PI * 2);
+    context.fill();
     context.fillStyle = '#8d5a2b';
     context.fillRect(tree.x - 6, tree.y, 12, 35);
     context.fillStyle = '#2ecc71';
@@ -621,12 +661,14 @@
     const hair = character.hair || '#3b2f2f';
     const shirt = character.shirt || character.color || '#4d96ff';
     const pants = character.pants || '#34495e';
+    const depthScale = 0.82 + (character.y / logic.WORLD_HEIGHT) * 0.3;
     context.fillStyle = '#00000025';
     context.beginPath();
-    context.ellipse(x, character.y + 31, 25, 8, 0, 0, Math.PI * 2);
+    context.ellipse(x, character.y + 31 * depthScale, 25 * depthScale, 8 * depthScale, 0, 0, Math.PI * 2);
     context.fill();
     context.save();
     context.translate(x, y);
+    context.scale(depthScale, depthScale);
     context.strokeStyle = pants;
     context.lineWidth = 8;
     context.lineCap = 'round';
@@ -693,14 +735,15 @@
     context.textAlign = 'center';
     context.font = 'bold 15px system-ui';
     context.fillStyle = '#263238';
-    context.fillText(isPlayer ? 'Вы' : character.name, x, y - 61);
+    context.fillText(isPlayer ? 'Вы' : character.name, x, y - 61 * depthScale);
     if (!isPlayer) {
       context.font = '12px system-ui';
       context.fillStyle = '#ffffff';
       const emotionWidth = Math.max(70, String(character.emotion).length * 8 + 20);
-      context.fillRect(x - emotionWidth / 2, y + 39, emotionWidth, 23);
+      const emotionY = y + 39 * depthScale;
+      context.fillRect(x - emotionWidth / 2, emotionY, emotionWidth, 23);
       context.fillStyle = '#37474f';
-      context.fillText(character.emotion, x, y + 55);
+      context.fillText(character.emotion, x, emotionY + 16 * depthScale);
     }
   }
 
@@ -717,11 +760,32 @@
     context.restore();
   }
 
+  function drawGroundGrid() {
+    context.save();
+    context.strokeStyle = 'rgba(255,255,255,0.22)';
+    context.lineWidth = 1;
+    for (let x = -320; x <= 1280; x += 80) {
+      context.beginPath();
+      context.moveTo(logic.WORLD_WIDTH / 2, 150);
+      context.lineTo(x, logic.WORLD_HEIGHT);
+      context.stroke();
+    }
+    for (let i = 1; i <= 7; i += 1) {
+      const y = 150 + Math.pow(i / 7, 1.65) * (logic.WORLD_HEIGHT - 150);
+      context.beginPath();
+      context.moveTo(0, y);
+      context.lineTo(logic.WORLD_WIDTH, y);
+      context.stroke();
+    }
+    context.restore();
+  }
+
   function drawWorld(time) {
     context.fillStyle = '#8ee7ff';
     context.fillRect(0, 0, logic.WORLD_WIDTH, logic.WORLD_HEIGHT);
     context.fillStyle = '#7ed957';
     context.fillRect(0, 150, logic.WORLD_WIDTH, logic.WORLD_HEIGHT - 150);
+    drawGroundGrid();
     context.fillStyle = '#ffdf6b';
     context.beginPath();
     context.arc(850, 65, 38, 0, Math.PI * 2);
