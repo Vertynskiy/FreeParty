@@ -27,7 +27,8 @@
       message: 'Добро пожаловать в FreeParty! Гуляйте и общайтесь с NPC.',
       scores: { player1: 0, player2: 0 },
       wins: { player1: 0, player2: 0 },
-      duel: null
+      duel: null,
+      cardGame: null
     };
   }
 
@@ -109,7 +110,9 @@
   }
 
   function startDuel(game, random = Math.random) {
+    game.cardGame = null;
     game.duel = {
+      mode: 'roulette',
       currentPlayer: 1,
       hp: { player1: 3, player2: 3 },
       reloads: { player1: 2, player2: 2 },
@@ -124,10 +127,58 @@
     return game.duel;
   }
 
+  function startShootingDuel(game) {
+    game.cardGame = null;
+    game.duel = {
+      mode: 'shooting',
+      currentPlayer: 1,
+      hp: { player1: 3, player2: 3 },
+      ammo: { player1: 3, player2: 3 },
+      gameOver: false,
+      winner: null,
+      message: 'Начинает Игрок 1'
+    };
+    return game.duel;
+  }
+
+  function finishDuel(game, duel, winner) {
+    duel.gameOver = true;
+    duel.winner = winner;
+    duel.message = `${playerName(winner)} победил! +100 очков.`;
+    awardWin(game, winner);
+  }
+
+  function shootAtTarget(game, random) {
+    const duel = game.duel;
+    const shooter = duel.currentPlayer;
+    const target = shooter === 1 ? 2 : 1;
+    const shooterKey = playerKey(shooter);
+    const targetKey = playerKey(target);
+    if (duel.ammo[shooterKey] <= 0) {
+      duel.message = 'Патроны закончились — перезарядите.';
+      return duel.message;
+    }
+    duel.ammo[shooterKey] -= 1;
+    const hit = random() < 0.7;
+    const damage = hit ? 1 : 0;
+    duel.hp[targetKey] = Math.max(0, duel.hp[targetKey] - damage);
+    duel.message = `${playerName(shooter)} выстрелил: ${hit ? 'попадание' : 'промах'}. ${playerName(target)} получает ${damage} урона.`;
+    if (duel.hp[targetKey] === 0) {
+      finishDuel(game, duel, shooter);
+    } else {
+      duel.currentPlayer = target;
+      duel.message += ` Ход: ${playerName(target)}.`;
+    }
+    return duel.message;
+  }
+
   function shoot(game, random = Math.random) {
     const duel = game.duel;
     if (!duel || duel.gameOver) {
       return '';
+    }
+    if (duel.mode === 'shooting') {
+      return shootAtTarget(game, random);
     }
     const shooter = duel.currentPlayer;
     const target = shooter === 1 ? 2 : 1;
@@ -144,10 +195,7 @@
     duel.hp[targetKey] = Math.max(0, duel.hp[targetKey] - damage);
     duel.message += `${playerName(shooter)} выстрелил: ${item}. ${playerName(target)} получает ${damage} урона.`;
     if (duel.hp[targetKey] === 0) {
-      duel.gameOver = true;
-      duel.winner = shooter;
-      duel.message = `${playerName(shooter)} победил! +100 очков.`;
-      awardWin(game, shooter);
+      finishDuel(game, duel, shooter);
     } else {
       duel.currentPlayer = target;
       duel.message += ` Ход: ${playerName(target)}.`;
@@ -155,10 +203,24 @@
     return duel.message;
   }
 
+  function reloadShooting(game) {
+    const duel = game.duel;
+    const player = duel.currentPlayer;
+    const key = playerKey(player);
+    duel.ammo[key] = 3;
+    duel.message = `${playerName(player)} перезарядил патроны.`;
+    duel.currentPlayer = player === 1 ? 2 : 1;
+    duel.message += ` Ход: ${playerName(duel.currentPlayer)}.`;
+    return duel.message;
+  }
+
   function reload(game, random = Math.random) {
     const duel = game.duel;
     if (!duel || duel.gameOver) {
       return '';
+    }
+    if (duel.mode === 'shooting') {
+      return reloadShooting(game);
     }
     const player = duel.currentPlayer;
     const key = playerKey(player);
@@ -182,6 +244,7 @@
     updateNearby,
     performInteraction,
     startDuel,
+    startShootingDuel,
     shoot,
     reload,
     awardWin,

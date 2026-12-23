@@ -1,5 +1,6 @@
 (() => {
   const logic = window.FreeParty;
+  const cards = window.FreePartyCards;
   const canvas = document.getElementById('game');
   const context = canvas.getContext('2d');
   const game = logic.createGame();
@@ -11,17 +12,33 @@
     score: document.getElementById('score'),
     message: document.getElementById('message'),
     prompt: document.getElementById('prompt'),
+    interact: document.getElementById('interact'),
     interactionPanel: document.getElementById('interaction-panel'),
     interactionTitle: document.getElementById('interaction-title'),
     closeInteraction: document.getElementById('close-interaction'),
+    startUno: document.getElementById('start-uno'),
+    startDurak: document.getElementById('start-durak'),
+    startShooting: document.getElementById('start-shooting'),
     startDuel: document.getElementById('start-duel'),
     duelPanel: document.getElementById('duel-panel'),
+    duelTitle: document.getElementById('duel-title'),
+    duelDescription: document.getElementById('duel-description'),
     duelStatus: document.getElementById('duel-status'),
     duelMessage: document.getElementById('duel-message'),
     shoot: document.getElementById('shoot'),
     reload: document.getElementById('reload'),
     rematch: document.getElementById('rematch'),
-    exitDuel: document.getElementById('exit-duel')
+    exitDuel: document.getElementById('exit-duel'),
+    cardPanel: document.getElementById('card-panel'),
+    cardTitle: document.getElementById('card-title'),
+    cardDescription: document.getElementById('card-description'),
+    cardStatus: document.getElementById('card-status'),
+    cardMessage: document.getElementById('card-message'),
+    cardHand: document.getElementById('card-hand'),
+    cardDraw: document.getElementById('card-draw'),
+    cardTake: document.getElementById('card-take'),
+    cardRestart: document.getElementById('card-restart'),
+    exitCard: document.getElementById('exit-card')
   };
 
   const buildings = [
@@ -40,27 +57,39 @@
     { x: 900, y: 465 }
   ];
 
+  function isGameActive() {
+    return Boolean(game.duel || game.cardGame);
+  }
+
   function updateScore() {
     ui.score.textContent = `Очки  Игрок 1: ${game.scores.player1} | Игрок 2: ${game.scores.player2}\nПобеды  Игрок 1: ${game.wins.player1} | Игрок 2: ${game.wins.player2}`;
   }
 
   function updateMessage() {
-    ui.message.textContent = game.message;
+    if (game.cardGame) {
+      ui.message.textContent = game.cardGame.message;
+    } else if (game.duel) {
+      ui.message.textContent = game.duel.message;
+    } else {
+      ui.message.textContent = game.message;
+    }
   }
 
   function updatePrompt() {
     const npc = game.npcs[game.nearbyIndex];
-    if (game.duel || interactionOpen) {
+    ui.interact.disabled = isGameActive() || interactionOpen || !npc;
+    ui.interact.textContent = npc ? `Взаимодействие: ${npc.name}` : 'Подойдите к NPC';
+    if (isGameActive() || interactionOpen) {
       ui.prompt.textContent = '';
     } else if (npc) {
-      ui.prompt.textContent = `Рядом: ${npc.name} — E`;
+      ui.prompt.textContent = `Рядом: ${npc.name} — E или кнопка ниже`;
     } else {
-      ui.prompt.textContent = 'Подойдите к NPC и нажмите E';
+      ui.prompt.textContent = 'Подойдите к NPC и нажмите E или кнопку взаимодействия';
     }
   }
 
   function openInteraction() {
-    if (game.duel || game.nearbyIndex < 0) {
+    if (isGameActive() || game.nearbyIndex < 0) {
       return;
     }
     interactionOpen = true;
@@ -76,7 +105,7 @@
   }
 
   function chooseInteraction(action) {
-    if (!interactionOpen || game.duel) {
+    if (!interactionOpen || isGameActive()) {
       return;
     }
     logic.performInteraction(game, game.nearbyIndex, action);
@@ -87,12 +116,19 @@
   function updateDuel() {
     const duel = game.duel;
     ui.duelPanel.hidden = !duel;
-    ui.startDuel.disabled = Boolean(duel);
     if (!duel) {
       return;
     }
+    const shooting = duel.mode === 'shooting';
+    ui.duelTitle.textContent = shooting ? 'Дуэль на стрельбу — пародия' : 'Русская рулетка — пародия';
+    ui.duelDescription.textContent = shooting
+      ? '3 HP, 3 патрона. Попадание — 70%. Перезарядка доступна по необходимости.'
+      : '6 патронов: 2 хлопушки, 1 лягушка, 3 воды. Выстрел по сопернику наносит урон, вода не наносит урона.';
     const turn = duel.gameOver ? `Победитель: ${logic.playerName(duel.winner)}` : `Ход: ${logic.playerName(duel.currentPlayer)}`;
-    ui.duelStatus.textContent = `${turn}\nHP  Игрок 1: ${duel.hp.player1} | Игрок 2: ${duel.hp.player2}\nПерезарядки  Игрок 1: ${duel.reloads.player1} | Игрок 2: ${duel.reloads.player2}`;
+    const resources = shooting
+      ? `Патроны  Игрок 1: ${duel.ammo.player1} | Игрок 2: ${duel.ammo.player2}`
+      : `Перезарядки  Игрок 1: ${duel.reloads.player1} | Игрок 2: ${duel.reloads.player2}`;
+    ui.duelStatus.textContent = `${turn}\nHP  Игрок 1: ${duel.hp.player1} | Игрок 2: ${duel.hp.player2}\n${resources}`;
     ui.duelMessage.textContent = duel.message;
     ui.shoot.disabled = duel.gameOver;
     ui.reload.disabled = duel.gameOver;
@@ -100,10 +136,169 @@
     updateScore();
   }
 
+  function makeCardButton(label, disabled, onClick) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'card-button';
+    button.textContent = label;
+    button.disabled = disabled;
+    button.addEventListener('click', onClick);
+    return button;
+  }
+
+  function updateUno() {
+    const cardGame = game.cardGame;
+    ui.cardTitle.textContent = 'Уно — упрощённая версия';
+    ui.cardDescription.textContent = 'Кладите карту того же цвета или номера. Если подходящей карты нет — возьмите одну. Побеждает первый без карт; если колода и сброс закончились — меньше карт.';
+    const turn = cardGame.gameOver ? 'Игра окончена' : `Ход: ${cardGame.current === 'player' ? 'ваш' : 'бота'}`;
+    ui.cardStatus.textContent = `Ваших карт: ${cardGame.hands.player.length} | У бота: ${cardGame.hands.bot.length}\nНа столе: ${cards.unoCardLabel(cardGame.discard)}\n${turn}`;
+    ui.cardMessage.textContent = cardGame.message;
+    ui.cardHand.replaceChildren();
+    cardGame.hands.player.forEach((card, index) => {
+      const playable = cards.isUnoPlayable(card, cardGame.discard);
+      const disabled = cardGame.gameOver || cardGame.current !== 'player' || !playable;
+      ui.cardHand.append(makeCardButton(cards.unoCardLabel(card), disabled, () => playUno(index)));
+    });
+    ui.cardDraw.hidden = false;
+    ui.cardDraw.disabled = cardGame.gameOver || cardGame.current !== 'player' || cards.hasUnoPlayable(cardGame, 'player');
+    ui.cardTake.hidden = true;
+    ui.cardRestart.hidden = !cardGame.gameOver;
+  }
+
+  function updateDurak() {
+    const cardGame = game.cardGame;
+    const canAttack = cardGame.attacker === 'player' && !cardGame.attackCard && !cardGame.gameOver;
+    const canDefend = cardGame.defender === 'player' && Boolean(cardGame.attackCard) && !cardGame.gameOver;
+    const turn = cardGame.gameOver
+      ? cardGame.winner === 'draw' ? 'Ничья' : `Победитель: ${cardGame.winner === 'player' ? 'вы' : 'бот'}`
+      : canDefend ? 'Ваша защита' : canAttack ? 'Ваша атака' : 'Ход бота';
+    const attack = cardGame.attackCard ? `Атакующая карта: ${cards.durakCardLabel(cardGame.attackCard)}` : 'Атакующей карты нет';
+    ui.cardTitle.textContent = 'Дурак — быстрый раунд';
+    ui.cardDescription.textContent = '6 раундов: атака и защита тем же номером или козырем. Можно взять атаку. Если карты закончились раньше — победа; после 6 раундов побеждает меньше карт.';
+    ui.cardStatus.textContent = `Раунд: ${Math.min(cardGame.round, cardGame.maxRounds)}/${cardGame.maxRounds}\nКозырь: ${cards.durakSuitLabel(cardGame.trump)}\nВаших карт: ${cardGame.hands.player.length} | У бота: ${cardGame.hands.bot.length}\n${attack}\n${turn}`;
+    ui.cardMessage.textContent = cardGame.message;
+    ui.cardHand.replaceChildren();
+    cardGame.hands.player.forEach((card, index) => {
+      const validDefense = canDefend && cards.isDurakDefense(card, cardGame.attackCard, cardGame.trump);
+      const disabled = cardGame.gameOver || (!canAttack && !validDefense);
+      ui.cardHand.append(makeCardButton(cards.durakCardLabel(card), disabled, () => chooseDurakCard(index)));
+    });
+    ui.cardDraw.hidden = true;
+    ui.cardTake.hidden = !canDefend;
+    ui.cardRestart.hidden = !cardGame.gameOver;
+  }
+
+  function updateCardGame() {
+    const cardGame = game.cardGame;
+    ui.cardPanel.hidden = !cardGame;
+    if (!cardGame) {
+      return;
+    }
+    if (cardGame.type === 'uno') {
+      updateUno();
+    } else {
+      updateDurak();
+    }
+    updateScore();
+  }
+
+  function startUno() {
+    closeInteraction();
+    cards.startUno(game);
+    updateAll();
+  }
+
+  function startDurak() {
+    closeInteraction();
+    cards.startDurak(game);
+    updateAll();
+  }
+
+  function startShooting() {
+    closeInteraction();
+    logic.startShootingDuel(game);
+    updateAll();
+  }
+
   function startDuel() {
     closeInteraction();
     logic.startDuel(game);
+    updateAll();
+  }
+
+  function exitActiveGame() {
+    game.duel = null;
+    game.cardGame = null;
+    game.message = 'Возвращение в мир. Выберите игру или гуляйте дальше.';
+    updateAll();
+  }
+
+  function updateAll() {
+    updateScore();
+    updateMessage();
+    updatePrompt();
     updateDuel();
+    updateCardGame();
+  }
+
+  function playUno(index) {
+    if (!game.cardGame || game.cardGame.type !== 'uno') {
+      return;
+    }
+    cards.playUnoCard(game, index);
+    if (!game.cardGame.gameOver && game.cardGame.current === 'bot') {
+      cards.runUnoBotTurn(game);
+    }
+    updateAll();
+  }
+
+  function drawUno() {
+    if (!game.cardGame || game.cardGame.type !== 'uno') {
+      return;
+    }
+    cards.drawUnoCard(game);
+    if (!game.cardGame.gameOver && game.cardGame.current === 'bot') {
+      cards.runUnoBotTurn(game);
+    }
+    updateAll();
+  }
+
+  function chooseDurakCard(index) {
+    const cardGame = game.cardGame;
+    if (!cardGame || cardGame.type !== 'durak' || cardGame.gameOver) {
+      return;
+    }
+    if (cardGame.defender === 'player' && cardGame.attackCard) {
+      cards.durakDefend(game, index);
+    } else {
+      cards.durakAttack(game, index);
+    }
+    if (!cardGame.gameOver) {
+      cards.runDurakBot(game);
+    }
+    updateAll();
+  }
+
+  function takeDurak() {
+    if (!game.cardGame || game.cardGame.type !== 'durak') {
+      return;
+    }
+    cards.durakTake(game);
+    if (!game.cardGame.gameOver) {
+      cards.runDurakBot(game);
+    }
+    updateAll();
+  }
+
+  function restartCardGame() {
+    if (!game.cardGame) {
+      return;
+    }
+    if (game.cardGame.type === 'uno') {
+      startUno();
+    } else {
+      startDurak();
+    }
   }
 
   function shoot() {
@@ -111,7 +306,7 @@
       return;
     }
     logic.shoot(game);
-    updateDuel();
+    updateAll();
   }
 
   function reload() {
@@ -119,15 +314,18 @@
       return;
     }
     logic.reload(game);
-    updateDuel();
+    updateAll();
   }
 
-  function exitDuel() {
-    game.duel = null;
-    game.message = 'Возвращение в мир. F — новая дуэль.';
-    updateDuel();
-    updateMessage();
-    updatePrompt();
+  function rematch() {
+    if (!game.duel) {
+      return;
+    }
+    if (game.duel.mode === 'shooting') {
+      startShooting();
+    } else {
+      startDuel();
+    }
   }
 
   function drawWorld() {
@@ -196,7 +394,7 @@
   function frame(time) {
     const delta = previousTime === null ? 0 : Math.min((time - previousTime) / 1000, 0.05);
     previousTime = time;
-    if (!game.duel && !interactionOpen) {
+    if (!isGameActive() && !interactionOpen) {
       let dx = 0;
       let dy = 0;
       if (keys.has('a') || keys.has('arrowleft')) dx -= 1;
@@ -217,12 +415,38 @@
   document.querySelectorAll('[data-action]').forEach((button) => {
     button.addEventListener('click', () => chooseInteraction(button.dataset.action));
   });
+  document.querySelectorAll('[data-move]').forEach((button) => {
+    const direction = button.dataset.move;
+    const key = { up: 'w', down: 's', left: 'a', right: 'd' }[direction];
+    const delta = { up: [0, -24], down: [0, 24], left: [-24, 0], right: [24, 0] }[direction];
+    button.addEventListener('pointerdown', (event) => {
+      event.preventDefault();
+      if (isGameActive() || interactionOpen) {
+        return;
+      }
+      keys.add(key);
+      logic.movePlayer(game, delta[0], delta[1]);
+      updatePrompt();
+    });
+    const release = () => keys.delete(key);
+    button.addEventListener('pointerup', release);
+    button.addEventListener('pointerleave', release);
+    button.addEventListener('pointercancel', release);
+  });
+  ui.interact.addEventListener('click', openInteraction);
   ui.closeInteraction.addEventListener('click', closeInteraction);
+  ui.startUno.addEventListener('click', startUno);
+  ui.startDurak.addEventListener('click', startDurak);
+  ui.startShooting.addEventListener('click', startShooting);
   ui.startDuel.addEventListener('click', startDuel);
   ui.shoot.addEventListener('click', shoot);
   ui.reload.addEventListener('click', reload);
-  ui.rematch.addEventListener('click', startDuel);
-  ui.exitDuel.addEventListener('click', exitDuel);
+  ui.rematch.addEventListener('click', rematch);
+  ui.exitDuel.addEventListener('click', exitActiveGame);
+  ui.cardDraw.addEventListener('click', drawUno);
+  ui.cardTake.addEventListener('click', takeDurak);
+  ui.cardRestart.addEventListener('click', restartCardGame);
+  ui.exitCard.addEventListener('click', exitActiveGame);
 
   window.addEventListener('keydown', (event) => {
     const key = event.key.toLowerCase();
@@ -236,17 +460,20 @@
       return;
     }
     if (key === 'escape') {
-      if (game.duel) {
-        exitDuel();
+      if (isGameActive()) {
+        exitActiveGame();
       } else if (interactionOpen) {
         closeInteraction();
       }
       return;
     }
+    if (game.cardGame) {
+      return;
+    }
     if (game.duel) {
       if (key === '1') {
         if (game.duel.gameOver) {
-          startDuel();
+          rematch();
         } else {
           shoot();
         }
@@ -270,9 +497,6 @@
   window.addEventListener('keyup', (event) => keys.delete(event.key.toLowerCase()));
   window.addEventListener('blur', () => keys.clear());
 
-  updateScore();
-  updateMessage();
-  updateDuel();
-  updatePrompt();
+  updateAll();
   requestAnimationFrame(frame);
 })();

@@ -167,6 +167,84 @@ canvas {
   line-height: 1.5;
 }
 
+.interact-button {
+  width: calc(100% - 32px);
+  margin: 0 16px 16px;
+}
+
+.touch-controls {
+  display: none;
+  grid-template-columns: repeat(3, 64px);
+  grid-template-areas: ". up ." "left down right";
+  gap: 8px;
+  justify-content: center;
+  padding: 0 16px 16px;
+  touch-action: none;
+}
+
+.touch-controls button {
+  width: 64px;
+  height: 56px;
+  padding: 0;
+  font-size: 24px;
+}
+
+[data-move="up"] {
+  grid-area: up;
+}
+
+[data-move="down"] {
+  grid-area: down;
+}
+
+[data-move="left"] {
+  grid-area: left;
+}
+
+[data-move="right"] {
+  grid-area: right;
+}
+
+.game-menu {
+  display: grid;
+  gap: 8px;
+}
+
+.game-menu button + button {
+  margin-top: 0;
+}
+
+.game-menu small {
+  display: block;
+  margin-top: 4px;
+  color: #b8c9da;
+}
+
+.card-panel {
+  margin-top: 18px;
+}
+
+.card-hand {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.card-hand button + button {
+  margin-top: 0;
+}
+
+.card-button {
+  min-height: 48px;
+}
+
+@media (max-width: 800px), (pointer: coarse) {
+  .touch-controls {
+    display: grid;
+  }
+}
+
 @media (max-width: 800px) {
   .app {
     padding: 16px;
@@ -182,6 +260,16 @@ canvas {
   }
 
   .layout {
+    grid-template-columns: 1fr;
+  }
+
+  button {
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 480px) {
+  .buttons {
     grid-template-columns: 1fr;
   }
 }

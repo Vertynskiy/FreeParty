@@ -20,6 +20,13 @@
       <section class="canvas-wrap">
         <canvas id="game" width="960" height="540">Ваш браузер не поддерживает canvas.</canvas>
         <p id="prompt" class="prompt"></p>
+        <button id="interact" class="interact-button" type="button">Взаимодействие с NPC</button>
+        <div class="touch-controls" aria-label="Кнопки движения">
+          <button type="button" data-move="up" aria-label="Вверх">↑</button>
+          <button type="button" data-move="left" aria-label="Влево">←</button>
+          <button type="button" data-move="down" aria-label="Вниз">↓</button>
+          <button type="button" data-move="right" aria-label="Вправо">→</button>
+        </div>
       </section>
       <aside class="sidebar">
         <section id="interaction-panel" class="panel" hidden>
@@ -28,32 +35,50 @@
           <button type="button" data-action="kiss">1 — Поцеловать</button>
           <button type="button" data-action="kick">2 — Пнуть</button>
           <button type="button" data-action="emote">3 — Эмоция</button>
-          <button id="close-interaction" type="button">Esc — назад</button>
+          <button id="close-interaction" type="button">Назад</button>
         </section>
         <section class="panel">
-          <h2>Локальный дуэль</h2>
-          <p>Два игрока на одной клавиатуре. Победа даёт 100 очков.</p>
-          <button id="start-duel" type="button">F — начать дуэль</button>
+          <h2>Игры</h2>
+          <div class="game-menu">
+            <button id="start-uno" type="button">Уно <small>упрощённые правила, против бота</small></button>
+            <button id="start-durak" type="button">Дурак <small>быстрый раунд против бота</small></button>
+            <button id="start-shooting" type="button">Стрельба <small>дуэль на удачу</small></button>
+            <button id="start-duel" type="button">Русская рулетка <small>пародия, два игрока</small></button>
+          </div>
         </section>
       </aside>
     </div>
     <section id="duel-panel" class="panel duel-panel" hidden>
-      <h2>Хлопушечная рулетка — пародия</h2>
-      <p>6 патронов: 2 хлопушки, 1 лягушка, 3 воды. Выстрел по сопернику наносит урон, вода не наносит урона.</p>
+      <h2 id="duel-title"></h2>
+      <p id="duel-description"></p>
       <p id="duel-status" class="duel-status"></p>
       <p id="duel-message" class="duel-message"></p>
       <div class="buttons">
         <button id="shoot" type="button">1 — Выстрелить</button>
         <button id="reload" type="button">2 — Перезарядить</button>
-        <button id="rematch" type="button" hidden>1 — Реванш</button>
-        <button id="exit-duel" type="button">Esc — в мир</button>
+        <button id="rematch" type="button" hidden>Реванш</button>
+        <button id="exit-duel" type="button">В мир</button>
+      </div>
+    </section>
+    <section id="card-panel" class="panel card-panel" hidden>
+      <h2 id="card-title"></h2>
+      <p id="card-description"></p>
+      <p id="card-status" class="duel-status"></p>
+      <p id="card-message" class="duel-message" aria-live="polite"></p>
+      <div id="card-hand" class="card-hand"></div>
+      <div class="buttons">
+        <button id="card-draw" type="button">Взять карту</button>
+        <button id="card-take" type="button" hidden>Взять атаку</button>
+        <button id="card-restart" type="button" hidden>Ещё раз</button>
+        <button id="exit-card" type="button">В мир</button>
       </div>
     </section>
     <footer class="footer">
-      WASD или стрелки — движение · E — взаимодействие · F — дуэль · Esc — закрывать меню
+      WASD или стрелки — движение · E — взаимодействие · F — рулетка · на телефоне используйте кнопки на экране
     </footer>
   </main>
   <script src="game.js"></script>
+  <script src="cards.js"></script>
   <script src="main.js"></script>
 </body>
 </html>
