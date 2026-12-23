@@ -132,6 +132,7 @@
     const firstIndex = deck.findIndex((card) => unoCardKind(card) === 'number');
     const firstDiscard = deck.splice(firstIndex < 0 ? deck.length - 1 : firstIndex, 1)[0];
     game.duel = null;
+    game.activeLocation = 'uno';
     game.cardGame = {
       type: 'uno',
       hands,
@@ -451,6 +452,7 @@
     const trump = trumpCard.suit;
     deck.unshift(trumpCard);
     game.duel = null;
+    game.activeLocation = 'durak';
     game.cardGame = {
       type: 'durak',
       hands,

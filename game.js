@@ -11,6 +11,14 @@
   const NPC_RADIUS = 78;
   const BAT_MAX_HP = 5;
   const DUEL_SUDDEN_DEATH_TURNS = 30;
+  const EMOTION_LABELS = { dance: 'танцует', wave: 'помахивает', laugh: 'смеётся', sad: 'грустит', surprise: 'удивляется' };
+  const LOCATIONS = [
+    { id: 'uno', name: 'Игровой зал', x: 815, y: 225, radius: 70, icon: '🃏' },
+    { id: 'durak', name: 'Бар «Дурак»', x: 140, y: 465, radius: 70, icon: '♠️' },
+    { id: 'shooting', name: 'Тир', x: 815, y: 465, radius: 70, icon: '🎯' },
+    { id: 'roulette', name: 'Рулетка', x: 480, y: 440, radius: 65, icon: '🎡' },
+    { id: 'bat', name: 'Арена', x: 650, y: 440, radius: 60, icon: '🏏' }
+  ];
 
   function clamp(value, min, max) {
     return Math.max(min, Math.min(max, value));
@@ -26,6 +34,9 @@
         { name: 'Робот', x: 730, y: 390, color: '#20c997', skin: '#b8f5d8', hair: '#52b788', shirt: '#20c997', pants: '#287a6d', emotion: 'нейтральный', affection: 0, feminine: false }
       ],
       nearbyIndex: -1,
+      nearbyLocationIndex: -1,
+      locations: LOCATIONS.map((location) => ({ ...location })),
+      activeLocation: null,
       message: 'Добро пожаловать в FreeParty! Гуляйте, общайтесь и играйте.',
       scores: { player1: 0, player2: 0 },
       wins: { player1: 0, player2: 0 },
@@ -46,6 +57,16 @@
       }
     });
     game.nearbyIndex = nearest;
+    let nearestLocation = -1;
+    let nearestLocationDistance = Infinity;
+    game.locations.forEach((location, index) => {
+      const distance = Math.hypot(game.player.x - location.x, game.player.y - location.y);
+      if (distance < location.radius && distance < nearestLocationDistance) {
+        nearestLocationDistance = distance;
+        nearestLocation = index;
+      }
+    });
+    game.nearbyLocationIndex = nearestLocation;
     return nearest;
   }
 
@@ -61,7 +82,7 @@
     return game;
   }
 
-  function performInteraction(game, index, action) {
+  function performInteraction(game, index, action, emotion) {
     const npc = game.npcs[index];
     if (!npc) {
       return '';
@@ -80,10 +101,15 @@
       npc.y = clamp(npc.y + (dy / length) * 35, 32, WORLD_HEIGHT - 24);
       game.message = `${npc.name} отскочил(-а). Дружба -10`;
     } else if (action === 'emote') {
-      const emotions = ['весёлая', 'грустная', 'удивлённая'];
-      const current = emotions.indexOf(npc.emotion);
-      npc.emotion = emotions[(current + 1) % emotions.length];
-      game.message = `${npc.name} показывает эмоцию: ${npc.emotion}`;
+      if (emotion && EMOTION_LABELS[emotion]) {
+        npc.emotion = EMOTION_LABELS[emotion];
+        game.message = `${npc.name} ${EMOTION_LABELS[emotion]}.`;
+      } else {
+        const emotions = ['весёлая', 'грустная', 'удивлённая'];
+        const current = emotions.indexOf(npc.emotion);
+        npc.emotion = emotions[(current + 1) % emotions.length];
+        game.message = `${npc.name} показывает эмоцию: ${npc.emotion}`;
+      }
     } else if (action === 'bat') {
       npc.affection -= 15;
       npc.emotion = 'в шоке';
@@ -91,7 +117,7 @@
     } else {
       return '';
     }
-    game.lastInteraction = { action, index };
+    game.lastInteraction = { action, index, emotion, actor: 'player' };
     updateNearby(game);
     return game.message;
   }
@@ -124,6 +150,7 @@
 
   function startDuel(game, random = Math.random) {
     game.cardGame = null;
+    game.activeLocation = 'roulette';
     game.duel = {
       mode: 'roulette',
       currentPlayer: 1,
@@ -145,6 +172,7 @@
 
   function startShootingDuel(game) {
     game.cardGame = null;
+    game.activeLocation = 'shooting';
     game.duel = {
       mode: 'shooting',
       currentPlayer: 1,
@@ -162,6 +190,7 @@
 
   function startBatDuel(game) {
     game.cardGame = null;
+    game.activeLocation = 'bat';
     game.duel = {
       mode: 'bat',
       currentPlayer: 1,

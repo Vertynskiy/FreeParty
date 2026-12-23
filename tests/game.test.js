@@ -132,3 +132,20 @@ test('дуэли завершаются даже при постоянных п�
   }
   assert.equal(shootingGame.duel.gameOver, true);
 });
+
+test('игровые локации определяются рядом с игроком', () => {
+  const game = FreeParty.createGame();
+  const location = game.locations.find((item) => item.id === 'durak');
+  game.player.x = location.x;
+  game.player.y = location.y;
+  FreeParty.updateNearby(game);
+  assert.equal(game.locations[game.nearbyLocationIndex].id, 'durak');
+});
+
+test('колесо эмоций передаёт выбранное действие и анимацию', () => {
+  const game = FreeParty.createGame();
+  FreeParty.performInteraction(game, 0, 'emote', 'dance');
+  assert.equal(game.npcs[0].emotion, 'танцует');
+  assert.equal(game.lastInteraction.emotion, 'dance');
+  assert.equal(game.lastInteraction.actor, 'player');
+});

@@ -3,6 +3,8 @@
   const cards = window.FreePartyCards;
   const unoColorNames = { red: 'красный', blue: 'синий', green: 'зелёный', yellow: 'жёлтый' };
   const canvas = document.getElementById('game');
+  const world3dCanvas = document.getElementById('world-3d');
+  const canvasWrap = document.querySelector('.canvas-wrap');
   const context = canvas.getContext('2d');
   const game = logic.createGame();
   const keys = new Set();
@@ -12,6 +14,9 @@
   let elapsed = 0;
   let pendingUnoIndex = null;
   let interactionEffectUntil = 0;
+  let interactionEffectStarted = 0;
+  let emotionWheelOpen = false;
+  let world3D = null;
 
   const ui = {
     score: document.getElementById('score'),
@@ -58,8 +63,13 @@
     cardTake: document.getElementById('card-take'),
     cardPass: document.getElementById('card-pass'),
     cardRestart: document.getElementById('card-restart'),
-    exitCard: document.getElementById('exit-card')
+    exitCard: document.getElementById('exit-card'),
+    worldGameLayer: document.getElementById('world-game-layer'),
+    emotionWheel: document.getElementById('emotion-wheel'),
+    closeEmotionWheel: document.getElementById('close-emotion-wheel')
   };
+
+  ui.worldGameLayer.append(ui.duelPanel, ui.cardPanel);
 
   const buildings = [
     { x: 65, y: 115, width: 150, height: 92, color: '#ff8fa3', roof: '#e85d75', name: 'Дом' },
@@ -76,6 +86,19 @@
     [520, 420, '#ffd93d'], [650, 285, '#c77dff'], [850, 300, '#ff5d8f'],
     [420, 475, '#4cc9f0'], [110, 475, '#ffd93d'], [680, 485, '#ff5d8f']
   ];
+
+  if (window.THREE && window.FreePartyWorld3D) {
+    try {
+      world3D = window.FreePartyWorld3D.createWorld3D(world3dCanvas, game, logic, { buildings, trees, flowers });
+      if (world3D) {
+        world3dCanvas.hidden = false;
+        canvas.hidden = true;
+        canvasWrap.classList.add('world-3d-ready');
+      }
+    } catch {
+      world3D = null;
+    }
+  }
 
   function isGameActive() {
     return Boolean(game.duel || game.cardGame);
@@ -97,19 +120,30 @@
 
   function updatePrompt() {
     const npc = game.npcs[game.nearbyIndex];
-    ui.interact.disabled = isGameActive() || interactionOpen || !npc;
-    ui.interact.textContent = npc ? `Взаимодействие: ${npc.name}` : 'Подойдите к NPC';
-    if (isGameActive() || interactionOpen) {
+    const location = game.locations[game.nearbyLocationIndex];
+    ui.interact.disabled = isGameActive() || interactionOpen || emotionWheelOpen || (!npc && !location);
+    ui.interact.textContent = location ? `Играть: ${location.name}` : npc ? `Взаимодействие: ${npc.name}` : 'Подойдите к NPC';
+    if (isGameActive() || interactionOpen || emotionWheelOpen) {
       ui.prompt.textContent = '';
+    } else if (location) {
+      ui.prompt.textContent = `Рядом: ${location.name} — E, чтобы играть`;
     } else if (npc) {
       ui.prompt.textContent = `Рядом: ${npc.name} — E или кнопка ниже`;
     } else {
-      ui.prompt.textContent = 'Подойдите к NPC и нажмите E или кнопку взаимодействия';
+      ui.prompt.textContent = 'Подойдите к NPC или игровой локации';
     }
   }
 
   function openInteraction() {
-    if (isGameActive() || game.nearbyIndex < 0) {
+    if (isGameActive() || interactionOpen || emotionWheelOpen) {
+      return;
+    }
+    const location = game.locations[game.nearbyLocationIndex];
+    if (location) {
+      startLocation(location.id);
+      return;
+    }
+    if (game.nearbyIndex < 0) {
       return;
     }
     interactionOpen = true;
@@ -122,6 +156,33 @@
     interactionOpen = false;
     ui.interactionPanel.hidden = true;
     updatePrompt();
+  }
+
+  function openEmotionWheel() {
+    interactionOpen = false;
+    ui.interactionPanel.hidden = true;
+    emotionWheelOpen = true;
+    ui.emotionWheel.hidden = false;
+    updatePrompt();
+  }
+
+  function closeEmotionWheel() {
+    emotionWheelOpen = false;
+    ui.emotionWheel.hidden = true;
+    updatePrompt();
+  }
+
+  function chooseEmotion(emotion) {
+    if (!emotionWheelOpen || isGameActive() || game.nearbyIndex < 0) {
+      return;
+    }
+    logic.performInteraction(game, game.nearbyIndex, 'emote', emotion);
+    const npc = game.npcs[game.nearbyIndex];
+    spawnParticles(npc.x, npc.y - 25, 'emote');
+    interactionEffectStarted = elapsed;
+    interactionEffectUntil = elapsed + 1600;
+    closeEmotionWheel();
+    updateMessage();
   }
 
   function spawnParticles(x, y, type) {
@@ -151,9 +212,14 @@
     if (!interactionOpen || isGameActive()) {
       return;
     }
+    if (action === 'emote') {
+      openEmotionWheel();
+      return;
+    }
     const npc = game.npcs[game.nearbyIndex];
     logic.performInteraction(game, game.nearbyIndex, action);
     spawnParticles(npc.x, npc.y - 25, action);
+    interactionEffectStarted = elapsed;
     interactionEffectUntil = elapsed + 650;
     closeInteraction();
     updateMessage();
@@ -371,6 +437,16 @@
     ui.cardRestart.hidden = !cardGame.gameOver;
   }
 
+  function layoutCardHand() {
+    const handCards = Array.from(ui.cardHand.children);
+    handCards.forEach((card, index) => {
+      const offset = index - (handCards.length - 1) / 2;
+      card.style.setProperty('--card-rotate', `${offset * 4}deg`);
+      card.style.setProperty('--card-offset', `${Math.abs(offset) * 7}px`);
+      card.style.setProperty('--card-z', String(index + 1));
+    });
+  }
+
   function updateCardGame() {
     const cardGame = game.cardGame;
     ui.cardPanel.hidden = !cardGame;
@@ -384,11 +460,31 @@
     } else {
       updateDurak();
     }
+    layoutCardHand();
     updateScore();
+  }
+
+  function goToLocation(id) {
+    const location = game.locations.find((item) => item.id === id);
+    if (!location) {
+      return;
+    }
+    game.player.x = location.x;
+    game.player.y = location.y;
+    logic.updateNearby(game);
+  }
+
+  function startLocation(id) {
+    const starters = { uno: startUno, durak: startDurak, bat: startBat, shooting: startShooting, roulette: startDuel };
+    if (starters[id]) {
+      starters[id]();
+    }
   }
 
   function startUno() {
     closeInteraction();
+    closeEmotionWheel();
+    goToLocation('uno');
     pendingUnoIndex = null;
     cards.startUno(game);
     updateAll();
@@ -396,6 +492,8 @@
 
   function startDurak() {
     closeInteraction();
+    closeEmotionWheel();
+    goToLocation('durak');
     pendingUnoIndex = null;
     cards.startDurak(game);
     updateAll();
@@ -403,18 +501,24 @@
 
   function startBat() {
     closeInteraction();
+    closeEmotionWheel();
+    goToLocation('bat');
     logic.startBatDuel(game);
     updateAll();
   }
 
   function startShooting() {
     closeInteraction();
+    closeEmotionWheel();
+    goToLocation('shooting');
     logic.startShootingDuel(game);
     updateAll();
   }
 
   function startDuel() {
     closeInteraction();
+    closeEmotionWheel();
+    goToLocation('roulette');
     logic.startDuel(game);
     updateAll();
   }
@@ -422,12 +526,17 @@
   function exitActiveGame() {
     game.duel = null;
     game.cardGame = null;
+    game.activeLocation = null;
     pendingUnoIndex = null;
+    closeEmotionWheel();
     game.message = 'Возвращение в мир. Выберите игру или гуляйте дальше.';
     updateAll();
   }
 
   function updateAll() {
+    const active = isGameActive();
+    ui.worldGameLayer.hidden = !active;
+    canvasWrap.classList.toggle('game-active', active);
     updateScore();
     updateMessage();
     updatePrompt();
@@ -572,63 +681,27 @@
     context.fill();
   }
 
-  function shadeColor(hex, amount) {
-    const value = Number.parseInt(hex.slice(1), 16);
-    const channels = [(value >> 16) & 255, (value >> 8) & 255, value & 255]
-      .map((channel) => Math.max(0, Math.min(255, channel + amount)));
-    return `rgb(${channels.join(',')})`;
-  }
-
   function drawBuilding(building) {
-    const { x, y, width, height } = building;
-    const depth = 30;
-    const rise = 18;
-    context.fillStyle = '#00000020';
-    context.beginPath();
-    context.ellipse(x + width / 2 + 12, y + height + 8, width * 0.58, 14, 0, 0, Math.PI * 2);
-    context.fill();
-    context.fillStyle = shadeColor(building.color, -45);
-    context.beginPath();
-    context.moveTo(x + width, y);
-    context.lineTo(x + width + depth, y - rise);
-    context.lineTo(x + width + depth, y + height - rise);
-    context.lineTo(x + width, y + height);
-    context.closePath();
-    context.fill();
+    context.fillStyle = '#00000018';
+    context.fillRect(building.x + 8, building.y + 12, building.width, building.height);
     context.fillStyle = building.color;
-    context.fillRect(x, y, width, height);
-    context.fillStyle = shadeColor(building.roof, -35);
-    context.beginPath();
-    context.moveTo(x + width + 10, y);
-    context.lineTo(x + width / 2, y - 48);
-    context.lineTo(x + width / 2 + depth, y - 48 - rise);
-    context.lineTo(x + width + 10 + depth, y - rise);
-    context.closePath();
-    context.fill();
-    context.fillStyle = shadeColor(building.roof, 25);
-    context.beginPath();
-    context.moveTo(x - 10, y);
-    context.lineTo(x - 10 + depth, y - rise);
-    context.lineTo(x + width / 2 + depth, y - 48 - rise);
-    context.lineTo(x + width / 2, y - 48);
-    context.closePath();
-    context.fill();
+    context.fillRect(building.x, building.y, building.width, building.height);
     context.fillStyle = building.roof;
     context.beginPath();
-    context.moveTo(x - 10, y);
-    context.lineTo(x + width / 2, y - 48);
-    context.lineTo(x + width + 10, y);
+    context.moveTo(building.x - 10, building.y);
+    context.lineTo(building.x + building.width / 2, building.y - 48);
+    context.lineTo(building.x + building.width + 10, building.y);
     context.closePath();
     context.fill();
     context.fillStyle = '#fff7d6';
-    context.fillRect(x + 18, y + 24, 30, 28);
-    context.fillRect(x + width - 48, y + 24, 30, 28);
+    context.fillRect(building.x + 18, building.y + 24, 30, 28);
+    context.fillRect(building.x + building.width - 48, building.y + 24, 30, 28);
     context.fillStyle = '#6d4c41';
-    context.fillRect(x + width / 2 - 15, y + height - 38, 30, 38);
+    context.fillRect(building.x + building.width / 2 - 15, building.y + building.height - 38, 30, 38);
     context.fillStyle = '#263238';
     context.font = 'bold 15px system-ui';
     context.textAlign = 'center';
-    context.fillText(building.name, x + width / 2, y + 18);
+    context.fillText(building.name, building.x + building.width / 2, building.y + 18);
   }
 
   function drawTree(tree, time, index) {
@@ -760,32 +833,11 @@
     context.restore();
   }
 
-  function drawGroundGrid() {
-    context.save();
-    context.strokeStyle = 'rgba(255,255,255,0.22)';
-    context.lineWidth = 1;
-    for (let x = -320; x <= 1280; x += 80) {
-      context.beginPath();
-      context.moveTo(logic.WORLD_WIDTH / 2, 150);
-      context.lineTo(x, logic.WORLD_HEIGHT);
-      context.stroke();
-    }
-    for (let i = 1; i <= 7; i += 1) {
-      const y = 150 + Math.pow(i / 7, 1.65) * (logic.WORLD_HEIGHT - 150);
-      context.beginPath();
-      context.moveTo(0, y);
-      context.lineTo(logic.WORLD_WIDTH, y);
-      context.stroke();
-    }
-    context.restore();
-  }
-
   function drawWorld(time) {
     context.fillStyle = '#8ee7ff';
     context.fillRect(0, 0, logic.WORLD_WIDTH, logic.WORLD_HEIGHT);
     context.fillStyle = '#7ed957';
     context.fillRect(0, 150, logic.WORLD_WIDTH, logic.WORLD_HEIGHT - 150);
-    drawGroundGrid();
     context.fillStyle = '#ffdf6b';
     context.beginPath();
     context.arc(850, 65, 38, 0, Math.PI * 2);
@@ -878,7 +930,7 @@
     const delta = previousTime === null ? 0 : Math.min((time - previousTime) / 1000, 0.05);
     previousTime = time;
     elapsed = time;
-    if (!isGameActive() && !interactionOpen) {
+    if (!isGameActive() && !interactionOpen && !emotionWheelOpen) {
       let dx = 0;
       let dy = 0;
       if (keys.has('a') || keys.has('arrowleft')) dx -= 1;
@@ -895,7 +947,11 @@
     }
     logic.updateNearby(game);
     updateParticles(delta);
-    drawWorld(time);
+    if (world3D) {
+      world3D.update(time, delta, { started: interactionEffectStarted, until: interactionEffectUntil, lastInteraction: game.lastInteraction });
+    } else {
+      drawWorld(time);
+    }
     updatePrompt();
     requestAnimationFrame(frame);
   }
@@ -909,7 +965,7 @@
     const delta = { up: [0, -24], down: [0, 24], left: [-24, 0], right: [24, 0] }[direction];
     button.addEventListener('pointerdown', (event) => {
       event.preventDefault();
-      if (isGameActive() || interactionOpen) {
+      if (isGameActive() || interactionOpen || emotionWheelOpen) {
         return;
       }
       keys.add(key);
@@ -928,6 +984,10 @@
       }
     });
   });
+  document.querySelectorAll('[data-emotion]').forEach((button) => {
+    button.addEventListener('click', () => chooseEmotion(button.dataset.emotion));
+  });
+  ui.closeEmotionWheel.addEventListener('click', closeEmotionWheel);
   ui.interact.addEventListener('click', openInteraction);
   ui.closeInteraction.addEventListener('click', closeInteraction);
   ui.startUno.addEventListener('click', startUno);
@@ -947,7 +1007,7 @@
 
   window.addEventListener('keydown', (event) => {
     const key = event.key.toLowerCase();
-    if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'w', 'a', 's', 'd', 'e', 'f', 'b', '1', '2', '3', '4', 'escape'].includes(key)) {
+    if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'w', 'a', 's', 'd', 'e', 'f', 'b', '1', '2', '3', '4', '5', 'escape'].includes(key)) {
       event.preventDefault();
     }
     if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(key)) {
@@ -957,10 +1017,19 @@
       return;
     }
     if (key === 'escape') {
-      if (isGameActive()) {
+      if (emotionWheelOpen) {
+        closeEmotionWheel();
+      } else if (isGameActive()) {
         exitActiveGame();
       } else if (interactionOpen) {
         closeInteraction();
+      }
+      return;
+    }
+    if (emotionWheelOpen) {
+      const emotions = ['dance', 'wave', 'laugh', 'sad', 'surprise'];
+      if (/^[1-5]$/.test(key)) {
+        chooseEmotion(emotions[Number(key) - 1]);
       }
       return;
     }
