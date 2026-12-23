@@ -616,6 +616,32 @@ button.playing-card:hover:not(:disabled) {
   color: #ffffff;
 }
 
+.playing-card.uno.red,
+.playing-card.uno.blue,
+.playing-card.uno.green,
+.playing-card.uno.yellow,
+.playing-card.uno.wild {
+  color: #ffffff;
+  border-color: #ffffff;
+  text-shadow: 0 1px 2px #0004;
+}
+
+.playing-card.uno.red {
+  background: #e53935;
+}
+
+.playing-card.uno.blue {
+  background: #1565c0;
+}
+
+.playing-card.uno.green {
+  background: #2e7d32;
+}
+
+.playing-card.uno.yellow {
+  background: #f9a825;
+}
+
 .playing-card.hearts,
 .playing-card.diamonds {
   background: #fff5f5;
