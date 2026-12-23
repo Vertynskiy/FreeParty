@@ -9,15 +9,13 @@
   const WORLD_WIDTH = 960;
   const WORLD_HEIGHT = 540;
   const NPC_RADIUS = 78;
-  const BAT_MAX_HP = 5;
   const DUEL_SUDDEN_DEATH_TURNS = 30;
   const EMOTION_LABELS = { dance: 'танцует', wave: 'помахивает', laugh: 'смеётся', sad: 'грустит', surprise: 'удивляется' };
   const LOCATIONS = [
     { id: 'uno', name: 'Игровой зал', x: 815, y: 225, radius: 70, icon: '🃏' },
     { id: 'durak', name: 'Бар «Дурак»', x: 140, y: 465, radius: 70, icon: '♠️' },
     { id: 'shooting', name: 'Тир', x: 815, y: 465, radius: 70, icon: '🎯' },
-    { id: 'roulette', name: 'Рулетка', x: 480, y: 440, radius: 65, icon: '🎡' },
-    { id: 'bat', name: 'Арена', x: 650, y: 440, radius: 60, icon: '🏏' }
+    { id: 'roulette', name: 'Рулетка', x: 480, y: 440, radius: 65, icon: '🎡' }
   ];
 
   function clamp(value, min, max) {
@@ -110,10 +108,6 @@
         npc.emotion = emotions[(current + 1) % emotions.length];
         game.message = `${npc.name} показывает эмоцию: ${npc.emotion}`;
       }
-    } else if (action === 'bat') {
-      npc.affection -= 15;
-      npc.emotion = 'в шоке';
-      game.message = `${npc.name} получает мультяшный удар битой. Пародия!`;
     } else {
       return '';
     }
@@ -188,25 +182,6 @@
     return game.duel;
   }
 
-  function startBatDuel(game) {
-    game.cardGame = null;
-    game.activeLocation = 'bat';
-    game.duel = {
-      mode: 'bat',
-      currentPlayer: 1,
-      hp: { player1: BAT_MAX_HP, player2: BAT_MAX_HP },
-      block: { player1: false, player2: false },
-      guards: { player1: 2, player2: 2 },
-      gameOver: false,
-      winner: null,
-      lastAction: null,
-      animationId: 0,
-      turns: 0,
-      message: 'Начинает Игрок 1. Атакуйте битой или встаньте в защиту.'
-    };
-    return game.duel;
-  }
-
   function finishDuel(game, duel, winner) {
     if (duel.gameOver) {
       return;
@@ -248,63 +223,10 @@
     return duel.message;
   }
 
-  function batAttack(game, random = Math.random) {
-    const duel = game.duel;
-    if (!duel || duel.mode !== 'bat' || duel.gameOver) {
-      return '';
-    }
-    const attacker = duel.currentPlayer;
-    const target = attacker === 1 ? 2 : 1;
-    const targetKey = playerKey(target);
-    const blocked = duel.block[targetKey];
-    const hit = duel.turns >= DUEL_SUDDEN_DEATH_TURNS || random() < 0.78;
-    const damage = hit && !blocked ? 1 : 0;
-    duel.block[targetKey] = false;
-    duel.hp[targetKey] = Math.max(0, duel.hp[targetKey] - damage);
-    nextAction(duel, { type: 'bat', attacker, target, hit, blocked });
-    if (blocked) {
-      duel.message = `${playerName(target)} отбил удар битой!`;
-    } else if (hit) {
-      duel.message = `${playerName(attacker)} ударил битой: попадание! ${playerName(target)} получает 1 урон.`;
-    } else {
-      duel.message = `${playerName(attacker)} замахнулся битой, но промахнулся.`;
-    }
-    if (duel.hp[targetKey] === 0) {
-      finishDuel(game, duel, attacker);
-    } else {
-      duel.currentPlayer = target;
-      duel.message += ` Ход: ${playerName(target)}.`;
-    }
-    return duel.message;
-  }
-
-  function batDefend(game) {
-    const duel = game.duel;
-    if (!duel || duel.mode !== 'bat' || duel.gameOver) {
-      return '';
-    }
-    const player = duel.currentPlayer;
-    const key = playerKey(player);
-    if (duel.guards[key] <= 0) {
-      duel.message = 'Защита истощена — атакуйте!';
-      return duel.message;
-    }
-    duel.guards[key] -= 1;
-    duel.block[key] = true;
-    nextAction(duel, { type: 'bat-block', player });
-    duel.message = `${playerName(player)} встал в защиту битой. Осталось защит: ${duel.guards[key]}.`;
-    duel.currentPlayer = player === 1 ? 2 : 1;
-    duel.message += ` Ход: ${playerName(duel.currentPlayer)}.`;
-    return duel.message;
-  }
-
   function shoot(game, random = Math.random) {
     const duel = game.duel;
     if (!duel || duel.gameOver) {
       return '';
-    }
-    if (duel.mode === 'bat') {
-      return batAttack(game, random);
     }
     if (duel.mode === 'shooting') {
       return shootAtTarget(game, random);
@@ -355,9 +277,6 @@
     if (!duel || duel.gameOver) {
       return '';
     }
-    if (duel.mode === 'bat') {
-      return batDefend(game);
-    }
     if (duel.mode === 'shooting') {
       return reloadShooting(game);
     }
@@ -379,16 +298,12 @@
   return {
     WORLD_WIDTH,
     WORLD_HEIGHT,
-    BAT_MAX_HP,
     createGame,
     movePlayer,
     updateNearby,
     performInteraction,
     startDuel,
     startShootingDuel,
-    startBatDuel,
-    batAttack,
-    batDefend,
     shoot,
     reload,
     awardWin,

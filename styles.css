@@ -170,7 +170,7 @@ canvas {
   border-radius: 999px;
   background: #ffffffd9;
   color: #4527a0;
-  font-size: 13px;
+  font-size: 16px;
   font-weight: 800;
   pointer-events: none;
 }
@@ -229,12 +229,6 @@ canvas {
   box-shadow: 0 4px 0 #0288d1;
 }
 
-.interaction-grid button[data-action="bat"] {
-  background: #ffca28;
-  box-shadow: 0 4px 0 #f57f17;
-  color: #4e342e;
-}
-
 .secondary-button {
   background: #eceff1;
   color: #37474f;
@@ -290,16 +284,6 @@ canvas {
   background: #4527a0;
 }
 
-.bat-button {
-  background: #ff9f43;
-  box-shadow: 0 4px 0 #e65100;
-  color: #4e342e;
-}
-
-.bat-button small {
-  color: #4e342eaa;
-}
-
 .shooting-button {
   background: #4cc9f0;
   box-shadow: 0 4px 0 #0288d1;
@@ -339,11 +323,6 @@ canvas {
 .duel-icon {
   display: inline-block;
   font-size: 38px;
-}
-
-.duel-panel[data-mode="bat"] .duel-icon {
-  animation: bat-swing 1.2s ease-in-out infinite;
-  transform-origin: bottom left;
 }
 
 .duel-players {
@@ -787,15 +766,6 @@ button.playing-card:hover:not(:disabled) {
   }
 }
 
-@keyframes bat-swing {
-  0%, 100% {
-    transform: rotate(-15deg);
-  }
-  50% {
-    transform: rotate(35deg);
-  }
-}
-
 @keyframes effect-pop {
   0% {
     opacity: 0;
@@ -1142,4 +1112,122 @@ button.playing-card:hover:not(:disabled) {
   .world-game-layer .card-hand {
     min-height: 112px;
   }
+}
+
+.app {
+  max-width: none;
+  padding: 16px;
+}
+
+.layout {
+  display: block;
+}
+
+.sidebar {
+  display: none;
+}
+
+.header {
+  padding: 10px 14px;
+}
+
+.brand-icon {
+  width: 44px;
+  height: 44px;
+  font-size: 26px;
+}
+
+h1 {
+  font-size: 30px;
+}
+
+.message {
+  min-height: 0;
+  margin: 8px 0;
+  padding: 6px 10px;
+}
+
+.score {
+  padding: 6px 10px;
+  font-size: 12px;
+}
+
+.canvas-wrap > .interaction-panel {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  z-index: 25;
+  width: min(300px, 80%);
+  padding: 12px;
+  background: #fffffff0;
+}
+
+.look-button {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  z-index: 26;
+  width: auto;
+  min-width: 100px;
+  padding: 8px 12px;
+  background: #ffca28;
+  color: #4527a0;
+  box-shadow: 0 4px 0 #f57f17;
+}
+
+.world-game-layer .card-panel,
+.world-game-layer .duel-panel {
+  inset: 12px 12px auto;
+  max-height: 34%;
+  padding: 8px;
+  overflow-y: auto;
+  background: #fffffff0;
+}
+
+.world-game-layer .panel-heading h2 {
+  margin-bottom: 4px;
+  font-size: 16px;
+}
+
+.world-game-layer .card-message,
+.world-game-layer .duel-message {
+  margin: 4px 0;
+  padding: 4px 6px;
+  font-size: 12px;
+}
+
+.world-game-layer .card-buttons,
+.world-game-layer .duel-panel .buttons {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.world-game-layer .card-buttons button,
+.world-game-layer .duel-panel .buttons button {
+  min-height: 30px;
+  padding: 4px;
+  font-size: 10px;
+}
+
+.canvas-wrap.world-3d-ready .world-game-layer .card-description,
+.canvas-wrap.world-3d-ready .world-game-layer .card-status,
+.canvas-wrap.world-3d-ready .world-game-layer .card-table,
+.canvas-wrap.world-3d-ready .world-game-layer .card-attacks,
+.canvas-wrap.world-3d-ready .world-game-layer .card-hand,
+.canvas-wrap.world-3d-ready .world-game-layer .duel-description,
+.canvas-wrap.world-3d-ready .world-game-layer .duel-players,
+.canvas-wrap.world-3d-ready .world-game-layer .duel-status,
+.canvas-wrap.world-3d-ready .world-game-layer .duel-effect {
+  display: none;
+}
+
+.canvas-wrap:not(.world-3d-ready) .world-game-layer .card-panel {
+  inset: 52px 3% 3%;
+  max-height: none;
+}
+
+.canvas-wrap:not(.world-3d-ready) .world-game-layer .duel-panel {
+  inset: 60px 12% 5%;
+  max-height: none;
 }

@@ -33,6 +33,7 @@
           <button type="button" data-move="right" aria-label="Вправо">→</button>
         </div>
         <div id="world-game-layer" class="world-game-layer" hidden></div>
+        <button id="look-button" class="look-button" type="button" hidden>Глянуть</button>
         <div id="emotion-wheel" class="emotion-wheel" hidden aria-label="Колесо эмоций">
           <span class="emotion-wheel-title">Эмоции</span>
           <button type="button" data-emotion="dance">💃<small>Танец</small></button>
@@ -51,7 +52,6 @@
             <button type="button" data-action="kiss">💋 <span>Поцеловать</span></button>
             <button type="button" data-action="kick">👟 <span>Пнуть</span></button>
             <button type="button" data-action="emote">😄 <span>Колесо эмоций</span></button>
-            <button type="button" data-action="bat">🏏 <span>Бить битой</span></button>
           </div>
           <button id="close-interaction" class="secondary-button" type="button">Назад</button>
         </section>
@@ -60,7 +60,6 @@
           <div class="game-menu">
             <button id="start-uno" class="game-button uno-button" type="button"><span>🃏</span><span>Игровой зал<small>Уно: войти и сыграть</small></span></button>
             <button id="start-durak" class="game-button durak-button" type="button"><span>♠️</span><span>Бар «Дурак»<small>36 карт, игра за столом</small></span></button>
-            <button id="start-bat" class="game-button bat-button" type="button"><span>🏏</span><span>Дуэль с битой<small>2 игрока, HP и защита</small></span></button>
             <button id="start-shooting" class="game-button shooting-button" type="button"><span>🎯</span><span>Тир<small>дуэль на удачу</small></span></button>
             <button id="start-duel" class="game-button roulette-button" type="button"><span>🎡</span><span>Рулетка<small>пародия для двоих</small></span></button>
           </div>
@@ -130,7 +129,7 @@
       </div>
     </section>
     <footer class="footer">
-      WASD или стрелки — движение · E — вход в локацию или общение · 3 — колесо эмоций · F — рулетка · B — арена
+      WASD или стрелки — движение · E — вход в локацию или общение · 3 — колесо эмоций · F — рулетка
     </footer>
   </main>
   <script src="game.js"></script>

@@ -66,27 +66,6 @@ test('вода не наносит урон, но передаёт ход', () =
   assert.equal(game.duel.currentPlayer, 2);
 });
 
-test('битовая дуэль наносит урон и начисляет победу', () => {
-  const game = FreeParty.createGame();
-  FreeParty.startBatDuel(game);
-  game.duel.hp.player2 = 1;
-  FreeParty.batAttack(game, () => 0.1);
-  assert.equal(game.duel.gameOver, true);
-  assert.equal(game.duel.winner, 1);
-  assert.equal(game.scores.player1, 100);
-});
-
-test('защита битой отбивает удар и имеет ограниченный заряд', () => {
-  const game = FreeParty.createGame();
-  FreeParty.startBatDuel(game);
-  FreeParty.batDefend(game);
-  assert.equal(game.duel.guards.player1, 1);
-  assert.equal(game.duel.currentPlayer, 2);
-  FreeParty.batAttack(game, () => 0.1);
-  assert.equal(game.duel.hp.player1, 5);
-  assert.equal(game.duel.block.player1, false);
-});
-
 test('стрельба не перезаряжает непустой магазин', () => {
   const game = FreeParty.createGame();
   FreeParty.startShootingDuel(game);
@@ -99,38 +78,18 @@ test('стрельба не перезаряжает непустой магаз
   assert.equal(game.duel.currentPlayer, 2);
 });
 
-test('защита битой не позволяет бесконечно пропускать ход', () => {
+test('стрельба завершается даже при постоянных промахах', () => {
   const game = FreeParty.createGame();
-  FreeParty.startBatDuel(game);
-  FreeParty.batDefend(game);
-  FreeParty.batDefend(game);
-  FreeParty.batDefend(game);
-  FreeParty.batDefend(game);
-  const currentPlayer = game.duel.currentPlayer;
-  FreeParty.batDefend(game);
-  assert.equal(game.duel.currentPlayer, currentPlayer);
-  assert.equal(game.duel.guards.player1, 0);
-  assert.match(game.duel.message, /Защита истощена/);
-});
-
-test('дуэли завершаются даже при постоянных промахах', () => {
-  const batGame = FreeParty.createGame();
-  FreeParty.startBatDuel(batGame);
-  for (let step = 0; step < 200 && !batGame.duel.gameOver; step += 1) {
-    FreeParty.batAttack(batGame, () => 0.99);
-  }
-  assert.equal(batGame.duel.gameOver, true);
-
-  const shootingGame = FreeParty.createGame();
-  FreeParty.startShootingDuel(shootingGame);
-  for (let step = 0; step < 300 && !shootingGame.duel.gameOver; step += 1) {
-    if (shootingGame.duel.ammo[shootingGame.duel.currentPlayer === 1 ? 'player1' : 'player2'] === 0) {
-      FreeParty.reload(shootingGame);
+  FreeParty.startShootingDuel(game);
+  for (let step = 0; step < 300 && !game.duel.gameOver; step += 1) {
+    const key = game.duel.currentPlayer === 1 ? 'player1' : 'player2';
+    if (game.duel.ammo[key] === 0) {
+      FreeParty.reload(game);
     } else {
-      FreeParty.shoot(shootingGame, () => 0.99);
+      FreeParty.shoot(game, () => 0.99);
     }
   }
-  assert.equal(shootingGame.duel.gameOver, true);
+  assert.equal(game.duel.gameOver, true);
 });
 
 test('игровые локации определяются рядом с игроком', () => {

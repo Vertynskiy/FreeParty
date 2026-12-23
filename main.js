@@ -28,7 +28,6 @@
     closeInteraction: document.getElementById('close-interaction'),
     startUno: document.getElementById('start-uno'),
     startDurak: document.getElementById('start-durak'),
-    startBat: document.getElementById('start-bat'),
     startShooting: document.getElementById('start-shooting'),
     startDuel: document.getElementById('start-duel'),
     duelPanel: document.getElementById('duel-panel'),
@@ -65,11 +64,13 @@
     cardRestart: document.getElementById('card-restart'),
     exitCard: document.getElementById('exit-card'),
     worldGameLayer: document.getElementById('world-game-layer'),
+    lookButton: document.getElementById('look-button'),
     emotionWheel: document.getElementById('emotion-wheel'),
     closeEmotionWheel: document.getElementById('close-emotion-wheel')
   };
 
   ui.worldGameLayer.append(ui.duelPanel, ui.cardPanel);
+  canvasWrap.append(ui.interactionPanel);
 
   const buildings = [
     { x: 65, y: 115, width: 150, height: 92, color: '#ff8fa3', roof: '#e85d75', name: 'Дом' },
@@ -89,7 +90,7 @@
 
   if (window.THREE && window.FreePartyWorld3D) {
     try {
-      world3D = window.FreePartyWorld3D.createWorld3D(world3dCanvas, game, logic, { buildings, trees, flowers });
+      world3D = window.FreePartyWorld3D.createWorld3D(world3dCanvas, game, logic, { buildings, trees, flowers, cards, onCardSelect: handleCardSelect });
       if (world3D) {
         world3dCanvas.hidden = false;
         canvas.hidden = true;
@@ -190,7 +191,6 @@
       kiss: { symbols: ['♥', '💗', '✨'], colors: ['#ff5d8f', '#ff8fab'] },
       kick: { symbols: ['✦', '💫', '⭐'], colors: ['#ff9f43', '#ffd93d'] },
       emote: { symbols: ['😄', '✨', '🎉'], colors: ['#4cc9f0', '#c77dff'] },
-      bat: { symbols: ['💥', '⭐', '🏏'], colors: ['#ff6b6b', '#ffd93d'] },
       card: { symbols: ['✨', '🃏', '⭐'], colors: ['#7c4dff', '#4cc9f0'] },
       hit: { symbols: ['💥', '⭐', '💫'], colors: ['#ff6b6b', '#ffd93d'] }
     }[type] || { symbols: ['✨'], colors: ['#ffd93d'] };
@@ -303,7 +303,7 @@
 
   function renderDuelPlayers(duel) {
     ui.duelPlayers.replaceChildren();
-    const maxHp = duel.mode === 'bat' ? logic.BAT_MAX_HP : 3;
+    const maxHp = 3;
     [1, 2].forEach((number) => {
       const key = number === 1 ? 'player1' : 'player2';
       const player = makeElement('div', `duel-player${duel.currentPlayer === number && !duel.gameOver ? ' active' : ''}`);
@@ -315,7 +315,7 @@
       fill.style.width = `${Math.max(0, (duel.hp[key] / maxHp) * 100)}%`;
       bar.append(fill);
       info.append(bar);
-      info.append(makeElement('small', '', `HP ${duel.hp[key]}/${maxHp}${duel.mode === 'bat' ? ` · защита ${duel.guards[key]}${duel.block[key] ? ' · активна' : ''}` : ''}`));
+      info.append(makeElement('small', '', `HP ${duel.hp[key]}/${maxHp}`));
       player.append(avatar);
       player.append(info);
       ui.duelPlayers.append(player);
@@ -328,37 +328,29 @@
     if (!duel) {
       return;
     }
-    const bat = duel.mode === 'bat';
     const shooting = duel.mode === 'shooting';
     ui.duelPanel.dataset.mode = duel.mode;
-    ui.duelTitle.textContent = bat ? 'Дуэль с битой' : shooting ? 'Дуэль на стрельбу' : 'Русская рулетка — пародия';
-    ui.duelIcon.textContent = bat ? '🏏' : shooting ? '🎯' : '🎡';
-    ui.duelDescription.textContent = bat
-      ? '5 HP. Удар битой попадает с шансом 78%. У каждого по 2 защиты: она отбивает следующий удар. После 30 действий все удары попадают.'
-      : shooting
-        ? '3 HP, 3 патрона. Попадание — 70%. Перезарядка только при пустом магазине. После 30 действий все выстрелы попадают.'
-        : '6 патронов: 2 хлопушки, 1 лягушка, 3 воды. Выстрел по сопернику наносит урон, вода не наносит урона. После 30 действий вода тоже наносит 1 урон.';
+    ui.duelTitle.textContent = shooting ? 'Дуэль на стрельбу' : 'Русская рулетка — пародия';
+    ui.duelIcon.textContent = shooting ? '🎯' : '🎡';
+    ui.duelDescription.textContent = shooting
+      ? '3 HP, 3 патрона. Попадание — 70%. Перезарядка только при пустом магазине. После 30 действий все выстрелы попадают.'
+      : '6 патронов: 2 хлопушки, 1 лягушка, 3 воды. Выстрел по сопернику наносит урон, вода не наносит урона. После 30 действий вода тоже наносит 1 урон.';
     const turn = duel.gameOver ? `Победитель: ${logic.playerName(duel.winner)}` : `Ход: ${logic.playerName(duel.currentPlayer)}`;
-    const resources = bat
-      ? `Защита  Игрок 1: ${duel.guards.player1} | Игрок 2: ${duel.guards.player2}`
-      : shooting
-        ? `Патроны  Игрок 1: ${duel.ammo.player1} | Игрок 2: ${duel.ammo.player2}`
-        : `Перезарядки  Игрок 1: ${duel.reloads.player1} | Игрок 2: ${duel.reloads.player2}`;
+    const resources = shooting
+      ? `Патроны  Игрок 1: ${duel.ammo.player1} | Игрок 2: ${duel.ammo.player2}`
+      : `Перезарядки  Игрок 1: ${duel.reloads.player1} | Игрок 2: ${duel.reloads.player2}`;
     ui.duelStatus.textContent = `${turn}\nHP  Игрок 1: ${duel.hp.player1} | Игрок 2: ${duel.hp.player2}\n${resources}`;
     ui.duelMessage.textContent = duel.message;
-    ui.shoot.textContent = bat ? 'Атаковать битой' : 'Выстрелить';
-    ui.reload.textContent = bat ? 'Встать в защиту' : 'Перезарядить';
+    ui.shoot.textContent = 'Выстрелить';
+    ui.reload.textContent = 'Перезарядить';
     const currentKey = duel.currentPlayer === 1 ? 'player1' : 'player2';
     ui.shoot.disabled = duel.gameOver || (shooting && duel.ammo[currentKey] <= 0);
-    ui.reload.disabled = duel.gameOver
-      || (bat && duel.guards[currentKey] <= 0)
-      || (shooting && duel.ammo[currentKey] > 0)
-      || (!bat && !shooting && duel.reloads[currentKey] <= 0);
+    ui.reload.disabled = duel.gameOver || (shooting ? duel.ammo[currentKey] > 0 : duel.reloads[currentKey] <= 0);
     ui.rematch.hidden = !duel.gameOver;
     renderDuelPlayers(duel);
     if (duel.lastAction) {
       const action = duel.lastAction;
-      ui.duelEffect.textContent = action.type === 'bat' ? action.blocked ? '🛡️' : action.hit ? '💥' : '🏏' : action.type === 'bat-block' ? '🛡️' : action.type === 'shot' ? action.hit ? '🎯' : '💨' : action.type === 'reload' ? '🔄' : '🎉';
+      ui.duelEffect.textContent = action.type === 'shot' ? action.hit ? '🎯' : '💨' : action.type === 'reload' ? '🔄' : '🎉';
       ui.duelEffect.dataset.animation = action.animationId;
     }
     updateScore();
@@ -451,6 +443,9 @@
     const cardGame = game.cardGame;
     ui.cardPanel.hidden = !cardGame;
     if (!cardGame) {
+      if (world3D) {
+        world3D.syncCards(null);
+      }
       return;
     }
     renderCardTable(cardGame);
@@ -461,7 +456,21 @@
       updateDurak();
     }
     layoutCardHand();
+    if (world3D) {
+      world3D.syncCards(cardGame);
+    }
     updateScore();
+  }
+
+  function handleCardSelect(index) {
+    if (!game.cardGame) {
+      return;
+    }
+    if (game.cardGame.type === 'uno') {
+      chooseUnoCard(index);
+    } else {
+      chooseDurakCard(index);
+    }
   }
 
   function goToLocation(id) {
@@ -475,7 +484,7 @@
   }
 
   function startLocation(id) {
-    const starters = { uno: startUno, durak: startDurak, bat: startBat, shooting: startShooting, roulette: startDuel };
+    const starters = { uno: startUno, durak: startDurak, shooting: startShooting, roulette: startDuel };
     if (starters[id]) {
       starters[id]();
     }
@@ -499,14 +508,6 @@
     updateAll();
   }
 
-  function startBat() {
-    closeInteraction();
-    closeEmotionWheel();
-    goToLocation('bat');
-    logic.startBatDuel(game);
-    updateAll();
-  }
-
   function startShooting() {
     closeInteraction();
     closeEmotionWheel();
@@ -527,15 +528,25 @@
     game.duel = null;
     game.cardGame = null;
     game.activeLocation = null;
+    ui.lookButton.textContent = 'Глянуть';
     pendingUnoIndex = null;
     closeEmotionWheel();
     game.message = 'Возвращение в мир. Выберите игру или гуляйте дальше.';
     updateAll();
   }
 
+  function look() {
+    if (!world3D || !world3D.toggleView) {
+      return;
+    }
+    const firstPerson = world3D.toggleView();
+    ui.lookButton.textContent = firstPerson ? 'Обзор' : 'Глянуть';
+  }
+
   function updateAll() {
     const active = isGameActive();
     ui.worldGameLayer.hidden = !active;
+    ui.lookButton.hidden = !active || !world3D;
     canvasWrap.classList.toggle('game-active', active);
     updateScore();
     updateMessage();
@@ -645,9 +656,6 @@
       return;
     }
     logic.shoot(game);
-    if (game.duel.lastAction && game.duel.lastAction.type === 'bat') {
-      spawnParticles(logic.WORLD_WIDTH / 2, 180, 'hit');
-    }
     updateAll();
   }
 
@@ -663,9 +671,7 @@
     if (!game.duel) {
       return;
     }
-    if (game.duel.mode === 'bat') {
-      startBat();
-    } else if (game.duel.mode === 'shooting') {
+    if (game.duel.mode === 'shooting') {
       startShooting();
     } else {
       startDuel();
@@ -820,19 +826,6 @@
     }
   }
 
-  function drawBat(x, y, angle) {
-    context.save();
-    context.translate(x, y);
-    context.rotate(angle);
-    context.fillStyle = '#8d5a2b';
-    context.fillRect(-5, -5, 10, 48);
-    context.fillStyle = '#ffca28';
-    context.beginPath();
-    context.ellipse(0, -18, 13, 25, 0, 0, Math.PI * 2);
-    context.fill();
-    context.restore();
-  }
-
   function drawWorld(time) {
     context.fillStyle = '#8ee7ff';
     context.fillRect(0, 0, logic.WORLD_WIDTH, logic.WORLD_HEIGHT);
@@ -899,9 +892,6 @@
       drawCharacter(npc, index, time);
     });
     drawCharacter(game.player, 5, time, true);
-    if (elapsed < interactionEffectUntil && game.lastInteraction && game.lastInteraction.action === 'bat') {
-      drawBat(game.player.x + 28, game.player.y - 10, Math.sin(elapsed / 70) * 0.8);
-    }
     particles.forEach((particle) => {
       context.globalAlpha = Math.max(0, particle.life);
       context.fillStyle = particle.color;
@@ -992,7 +982,6 @@
   ui.closeInteraction.addEventListener('click', closeInteraction);
   ui.startUno.addEventListener('click', startUno);
   ui.startDurak.addEventListener('click', startDurak);
-  ui.startBat.addEventListener('click', startBat);
   ui.startShooting.addEventListener('click', startShooting);
   ui.startDuel.addEventListener('click', startDuel);
   ui.shoot.addEventListener('click', attack);
@@ -1004,10 +993,11 @@
   ui.cardPass.addEventListener('click', passDurak);
   ui.cardRestart.addEventListener('click', restartCardGame);
   ui.exitCard.addEventListener('click', exitActiveGame);
+  ui.lookButton.addEventListener('click', look);
 
   window.addEventListener('keydown', (event) => {
     const key = event.key.toLowerCase();
-    if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'w', 'a', 's', 'd', 'e', 'f', 'b', '1', '2', '3', '4', '5', 'escape'].includes(key)) {
+    if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'w', 'a', 's', 'd', 'e', 'f', '1', '2', '3', '4', '5', 'escape'].includes(key)) {
       event.preventDefault();
     }
     if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(key)) {
@@ -1066,15 +1056,12 @@
       if (key === '1') chooseInteraction('kiss');
       if (key === '2') chooseInteraction('kick');
       if (key === '3') chooseInteraction('emote');
-      if (key === '4') chooseInteraction('bat');
       return;
     }
     if (key === 'e') {
       openInteraction();
     } else if (key === 'f') {
       startDuel();
-    } else if (key === 'b') {
-      startBat();
     }
   });
   window.addEventListener('keyup', (event) => keys.delete(event.key.toLowerCase()));
