@@ -10,8 +10,8 @@ test('игрок перемещается и находит ближайшего
   FreeParty.updateNearby(game);
   assert.equal(game.nearbyIndex, 0);
   FreeParty.movePlayer(game, 1000, 1000);
-  assert.equal(game.player.x, FreeParty.WORLD_WIDTH - 20);
-  assert.equal(game.player.y, FreeParty.WORLD_HEIGHT - 20);
+  assert.equal(game.player.x, FreeParty.WORLD_WIDTH - 24);
+  assert.equal(game.player.y, FreeParty.WORLD_HEIGHT - 24);
 });
 
 test('поцелуй, пинок и эмоция изменяют состояние NPC', () => {
@@ -26,7 +26,7 @@ test('поцелуй, пинок и эмоция изменяют состоян
   assert.notEqual(npc.emotion, 'в шоке');
 });
 
-test('победа даёт 100 очков и не начисляется повторно', () => {
+test('победа даёт 100 очков за каждый вызов', () => {
   const game = FreeParty.createGame();
   FreeParty.awardWin(game, 1);
   assert.equal(game.scores.player1, 100);
@@ -64,4 +64,71 @@ test('вода не наносит урон, но передаёт ход', () =
   FreeParty.shoot(game);
   assert.equal(game.duel.hp.player2, 3);
   assert.equal(game.duel.currentPlayer, 2);
+});
+
+test('битовая дуэль наносит урон и начисляет победу', () => {
+  const game = FreeParty.createGame();
+  FreeParty.startBatDuel(game);
+  game.duel.hp.player2 = 1;
+  FreeParty.batAttack(game, () => 0.1);
+  assert.equal(game.duel.gameOver, true);
+  assert.equal(game.duel.winner, 1);
+  assert.equal(game.scores.player1, 100);
+});
+
+test('защита битой отбивает удар и имеет ограниченный заряд', () => {
+  const game = FreeParty.createGame();
+  FreeParty.startBatDuel(game);
+  FreeParty.batDefend(game);
+  assert.equal(game.duel.guards.player1, 1);
+  assert.equal(game.duel.currentPlayer, 2);
+  FreeParty.batAttack(game, () => 0.1);
+  assert.equal(game.duel.hp.player1, 5);
+  assert.equal(game.duel.block.player1, false);
+});
+
+test('стрельба не перезаряжает непустой магазин', () => {
+  const game = FreeParty.createGame();
+  FreeParty.startShootingDuel(game);
+  FreeParty.reload(game);
+  assert.equal(game.duel.ammo.player1, 3);
+  assert.equal(game.duel.currentPlayer, 1);
+  game.duel.ammo.player1 = 0;
+  FreeParty.reload(game);
+  assert.equal(game.duel.ammo.player1, 3);
+  assert.equal(game.duel.currentPlayer, 2);
+});
+
+test('защита битой не позволяет бесконечно пропускать ход', () => {
+  const game = FreeParty.createGame();
+  FreeParty.startBatDuel(game);
+  FreeParty.batDefend(game);
+  FreeParty.batDefend(game);
+  FreeParty.batDefend(game);
+  FreeParty.batDefend(game);
+  const currentPlayer = game.duel.currentPlayer;
+  FreeParty.batDefend(game);
+  assert.equal(game.duel.currentPlayer, currentPlayer);
+  assert.equal(game.duel.guards.player1, 0);
+  assert.match(game.duel.message, /Защита истощена/);
+});
+
+test('дуэли завершаются даже при постоянных промахах', () => {
+  const batGame = FreeParty.createGame();
+  FreeParty.startBatDuel(batGame);
+  for (let step = 0; step < 200 && !batGame.duel.gameOver; step += 1) {
+    FreeParty.batAttack(batGame, () => 0.99);
+  }
+  assert.equal(batGame.duel.gameOver, true);
+
+  const shootingGame = FreeParty.createGame();
+  FreeParty.startShootingDuel(shootingGame);
+  for (let step = 0; step < 300 && !shootingGame.duel.gameOver; step += 1) {
+    if (shootingGame.duel.ammo[shootingGame.duel.currentPlayer === 1 ? 'player1' : 'player2'] === 0) {
+      FreeParty.reload(shootingGame);
+    } else {
+      FreeParty.shoot(shootingGame, () => 0.99);
+    }
+  }
+  assert.equal(shootingGame.duel.gameOver, true);
 });

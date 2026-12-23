@@ -8,7 +8,9 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   const WORLD_WIDTH = 960;
   const WORLD_HEIGHT = 540;
-  const NPC_RADIUS = 70;
+  const NPC_RADIUS = 78;
+  const BAT_MAX_HP = 5;
+  const DUEL_SUDDEN_DEATH_TURNS = 30;
 
   function clamp(value, min, max) {
     return Math.max(min, Math.min(max, value));
@@ -16,19 +18,20 @@
 
   function createGame() {
     return {
-      player: { x: 480, y: 270 },
+      player: { x: 480, y: 290, direction: 'down', moving: false },
       npcs: [
-        { name: 'Маша', x: 280, y: 150, color: '#f27595', emotion: 'нейтральная', affection: 0, feminine: true },
-        { name: 'Петя', x: 680, y: 180, color: '#739df2', emotion: 'нейтральный', affection: 0, feminine: false },
-        { name: 'Лиса', x: 330, y: 390, color: '#f2a651', emotion: 'нейтральная', affection: 0, feminine: true },
-        { name: 'Робот', x: 740, y: 390, color: '#8dd6a5', emotion: 'нейтральный', affection: 0, feminine: false }
+        { name: 'Маша', x: 260, y: 155, color: '#ff6b9d', skin: '#ffd1b3', hair: '#5b3a29', shirt: '#ff6b9d', pants: '#7154b8', emotion: 'нейтральная', affection: 0, feminine: true },
+        { name: 'Петя', x: 700, y: 170, color: '#4d96ff', skin: '#e7b58c', hair: '#26344d', shirt: '#4d96ff', pants: '#285a9e', emotion: 'нейтральный', affection: 0, feminine: false },
+        { name: 'Лиса', x: 300, y: 390, color: '#ff9f43', skin: '#ffd1b3', hair: '#b85c28', shirt: '#ff9f43', pants: '#397d54', emotion: 'нейтральная', affection: 0, feminine: true },
+        { name: 'Робот', x: 730, y: 390, color: '#20c997', skin: '#b8f5d8', hair: '#52b788', shirt: '#20c997', pants: '#287a6d', emotion: 'нейтральный', affection: 0, feminine: false }
       ],
       nearbyIndex: -1,
-      message: 'Добро пожаловать в FreeParty! Гуляйте и общайтесь с NPC.',
+      message: 'Добро пожаловать в FreeParty! Гуляйте, общайтесь и играйте.',
       scores: { player1: 0, player2: 0 },
       wins: { player1: 0, player2: 0 },
       duel: null,
-      cardGame: null
+      cardGame: null,
+      lastInteraction: null
     };
   }
 
@@ -47,8 +50,13 @@
   }
 
   function movePlayer(game, dx, dy) {
-    game.player.x = clamp(game.player.x + dx, 20, WORLD_WIDTH - 20);
-    game.player.y = clamp(game.player.y + dy, 20, WORLD_HEIGHT - 20);
+    game.player.x = clamp(game.player.x + dx, 24, WORLD_WIDTH - 24);
+    game.player.y = clamp(game.player.y + dy, 32, WORLD_HEIGHT - 24);
+    if (Math.abs(dx) > Math.abs(dy)) {
+      game.player.direction = dx < 0 ? 'left' : 'right';
+    } else if (dy !== 0) {
+      game.player.direction = dy < 0 ? 'up' : 'down';
+    }
     updateNearby(game);
     return game;
   }
@@ -68,17 +76,22 @@
       const dx = npc.x - game.player.x;
       const dy = npc.y - game.player.y;
       const length = Math.hypot(dx, dy) || 1;
-      npc.x = clamp(npc.x + (dx / length) * 35, 20, WORLD_WIDTH - 20);
-      npc.y = clamp(npc.y + (dy / length) * 35, 20, WORLD_HEIGHT - 20);
+      npc.x = clamp(npc.x + (dx / length) * 35, 24, WORLD_WIDTH - 24);
+      npc.y = clamp(npc.y + (dy / length) * 35, 32, WORLD_HEIGHT - 24);
       game.message = `${npc.name} отскочил(-а). Дружба -10`;
     } else if (action === 'emote') {
       const emotions = ['весёлая', 'грустная', 'удивлённая'];
       const current = emotions.indexOf(npc.emotion);
       npc.emotion = emotions[(current + 1) % emotions.length];
       game.message = `${npc.name} показывает эмоцию: ${npc.emotion}`;
+    } else if (action === 'bat') {
+      npc.affection -= 15;
+      npc.emotion = 'в шоке';
+      game.message = `${npc.name} получает мультяшный удар битой. Пародия!`;
     } else {
       return '';
     }
+    game.lastInteraction = { action, index };
     updateNearby(game);
     return game.message;
   }
@@ -122,6 +135,9 @@
       },
       gameOver: false,
       winner: null,
+      lastAction: null,
+      animationId: 0,
+      turns: 0,
       message: 'Начинает Игрок 1'
     };
     return game.duel;
@@ -136,16 +152,46 @@
       ammo: { player1: 3, player2: 3 },
       gameOver: false,
       winner: null,
+      lastAction: null,
+      animationId: 0,
+      turns: 0,
       message: 'Начинает Игрок 1'
     };
     return game.duel;
   }
 
+  function startBatDuel(game) {
+    game.cardGame = null;
+    game.duel = {
+      mode: 'bat',
+      currentPlayer: 1,
+      hp: { player1: BAT_MAX_HP, player2: BAT_MAX_HP },
+      block: { player1: false, player2: false },
+      guards: { player1: 2, player2: 2 },
+      gameOver: false,
+      winner: null,
+      lastAction: null,
+      animationId: 0,
+      turns: 0,
+      message: 'Начинает Игрок 1. Атакуйте битой или встаньте в защиту.'
+    };
+    return game.duel;
+  }
+
   function finishDuel(game, duel, winner) {
+    if (duel.gameOver) {
+      return;
+    }
     duel.gameOver = true;
     duel.winner = winner;
     duel.message = `${playerName(winner)} победил! +100 очков.`;
     awardWin(game, winner);
+  }
+
+  function nextAction(duel, action) {
+    duel.animationId += 1;
+    duel.turns = (duel.turns || 0) + 1;
+    duel.lastAction = { ...action, animationId: duel.animationId };
   }
 
   function shootAtTarget(game, random) {
@@ -159,9 +205,10 @@
       return duel.message;
     }
     duel.ammo[shooterKey] -= 1;
-    const hit = random() < 0.7;
+    const hit = duel.turns >= DUEL_SUDDEN_DEATH_TURNS || random() < 0.7;
     const damage = hit ? 1 : 0;
     duel.hp[targetKey] = Math.max(0, duel.hp[targetKey] - damage);
+    nextAction(duel, { type: 'shot', shooter, target, hit });
     duel.message = `${playerName(shooter)} выстрелил: ${hit ? 'попадание' : 'промах'}. ${playerName(target)} получает ${damage} урона.`;
     if (duel.hp[targetKey] === 0) {
       finishDuel(game, duel, shooter);
@@ -172,10 +219,63 @@
     return duel.message;
   }
 
+  function batAttack(game, random = Math.random) {
+    const duel = game.duel;
+    if (!duel || duel.mode !== 'bat' || duel.gameOver) {
+      return '';
+    }
+    const attacker = duel.currentPlayer;
+    const target = attacker === 1 ? 2 : 1;
+    const targetKey = playerKey(target);
+    const blocked = duel.block[targetKey];
+    const hit = duel.turns >= DUEL_SUDDEN_DEATH_TURNS || random() < 0.78;
+    const damage = hit && !blocked ? 1 : 0;
+    duel.block[targetKey] = false;
+    duel.hp[targetKey] = Math.max(0, duel.hp[targetKey] - damage);
+    nextAction(duel, { type: 'bat', attacker, target, hit, blocked });
+    if (blocked) {
+      duel.message = `${playerName(target)} отбил удар битой!`;
+    } else if (hit) {
+      duel.message = `${playerName(attacker)} ударил битой: попадание! ${playerName(target)} получает 1 урон.`;
+    } else {
+      duel.message = `${playerName(attacker)} замахнулся битой, но промахнулся.`;
+    }
+    if (duel.hp[targetKey] === 0) {
+      finishDuel(game, duel, attacker);
+    } else {
+      duel.currentPlayer = target;
+      duel.message += ` Ход: ${playerName(target)}.`;
+    }
+    return duel.message;
+  }
+
+  function batDefend(game) {
+    const duel = game.duel;
+    if (!duel || duel.mode !== 'bat' || duel.gameOver) {
+      return '';
+    }
+    const player = duel.currentPlayer;
+    const key = playerKey(player);
+    if (duel.guards[key] <= 0) {
+      duel.message = 'Защита истощена — атакуйте!';
+      return duel.message;
+    }
+    duel.guards[key] -= 1;
+    duel.block[key] = true;
+    nextAction(duel, { type: 'bat-block', player });
+    duel.message = `${playerName(player)} встал в защиту битой. Осталось защит: ${duel.guards[key]}.`;
+    duel.currentPlayer = player === 1 ? 2 : 1;
+    duel.message += ` Ход: ${playerName(duel.currentPlayer)}.`;
+    return duel.message;
+  }
+
   function shoot(game, random = Math.random) {
     const duel = game.duel;
     if (!duel || duel.gameOver) {
       return '';
+    }
+    if (duel.mode === 'bat') {
+      return batAttack(game, random);
     }
     if (duel.mode === 'shooting') {
       return shootAtTarget(game, random);
@@ -191,8 +291,10 @@
       duel.message = '';
     }
     const item = duel.chambers[shooterKey].shift();
-    const damage = item === 'хлопушка' ? 1 : item === 'лягушка' ? 2 : 0;
+    const baseDamage = item === 'хлопушка' ? 1 : item === 'лягушка' ? 2 : 0;
+    const damage = duel.turns >= DUEL_SUDDEN_DEATH_TURNS ? Math.max(1, baseDamage) : baseDamage;
     duel.hp[targetKey] = Math.max(0, duel.hp[targetKey] - damage);
+    nextAction(duel, { type: 'roulette', shooter, target, item, damage });
     duel.message += `${playerName(shooter)} выстрелил: ${item}. ${playerName(target)} получает ${damage} урона.`;
     if (duel.hp[targetKey] === 0) {
       finishDuel(game, duel, shooter);
@@ -207,7 +309,12 @@
     const duel = game.duel;
     const player = duel.currentPlayer;
     const key = playerKey(player);
+    if (duel.ammo[key] > 0) {
+      duel.message = 'Патроны ещё есть — стреляйте!';
+      return duel.message;
+    }
     duel.ammo[key] = 3;
+    nextAction(duel, { type: 'reload', player });
     duel.message = `${playerName(player)} перезарядил патроны.`;
     duel.currentPlayer = player === 1 ? 2 : 1;
     duel.message += ` Ход: ${playerName(duel.currentPlayer)}.`;
@@ -218,6 +325,9 @@
     const duel = game.duel;
     if (!duel || duel.gameOver) {
       return '';
+    }
+    if (duel.mode === 'bat') {
+      return batDefend(game);
     }
     if (duel.mode === 'shooting') {
       return reloadShooting(game);
@@ -230,6 +340,7 @@
     }
     duel.reloads[key] -= 1;
     duel.chambers[key] = makeChambers(random);
+    nextAction(duel, { type: 'reload', player });
     duel.message = `${playerName(player)} перезарядил барабан. Осталось перезарядок: ${duel.reloads[key]}.`;
     duel.currentPlayer = player === 1 ? 2 : 1;
     duel.message += ` Ход: ${playerName(duel.currentPlayer)}.`;
@@ -239,12 +350,16 @@
   return {
     WORLD_WIDTH,
     WORLD_HEIGHT,
+    BAT_MAX_HP,
     createGame,
     movePlayer,
     updateNearby,
     performInteraction,
     startDuel,
     startShootingDuel,
+    startBatDuel,
+    batAttack,
+    batDefend,
     shoot,
     reload,
     awardWin,
