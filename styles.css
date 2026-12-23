@@ -1,0 +1,1233 @@
+:root {
+  color-scheme: light;
+  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  background: #8ee7ff;
+  color: #263238;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: linear-gradient(135deg, #8ee7ff 0%, #d8f5a6 52%, #fff3b0 100%);
+}
+
+button {
+  width: 100%;
+  padding: 11px 14px;
+  border: 2px solid transparent;
+  border-radius: 12px;
+  background: #7c4dff;
+  color: #ffffff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 4px 0 #4527a0;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
+}
+
+button:hover:not(:disabled) {
+  transform: translateY(-2px);
+  filter: brightness(1.08);
+  box-shadow: 0 6px 0 #4527a0;
+}
+
+button:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #4527a0;
+}
+
+button:disabled {
+  cursor: default;
+  opacity: 0.42;
+  box-shadow: none;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.app {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 24px;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 16px 20px;
+  border: 3px solid #ffffff;
+  border-radius: 20px;
+  background: #ffffffd9;
+  box-shadow: 0 8px 0 #4d96ff33;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.brand-icon {
+  display: grid;
+  width: 58px;
+  height: 58px;
+  place-items: center;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #ffca28, #ff8f00);
+  font-size: 34px;
+  transform: rotate(-8deg);
+}
+
+.eyebrow {
+  margin: 0;
+  color: #6c63ff;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+h1,
+h2,
+p {
+  margin-top: 0;
+}
+
+h1 {
+  margin-bottom: 0;
+  color: #4527a0;
+  font-size: 38px;
+  line-height: 1;
+}
+
+h2 {
+  margin-bottom: 12px;
+  color: #4527a0;
+  font-size: 22px;
+}
+
+.score {
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: #e8f5ff;
+  color: #285a9e;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.5;
+  text-align: right;
+  white-space: pre-line;
+}
+
+.message {
+  min-height: 28px;
+  margin: 16px 0;
+  padding: 10px 16px;
+  border-radius: 12px;
+  background: #ffffffb8;
+  color: #37474f;
+  font-weight: 600;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+
+.canvas-wrap,
+.panel {
+  border: 3px solid #ffffff;
+  border-radius: 20px;
+  background: #ffffffed;
+  box-shadow: 0 10px 0 #4527a022, 0 16px 35px #28558822;
+}
+
+.canvas-wrap {
+  position: relative;
+  overflow: hidden;
+}
+
+canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: #8ee7ff;
+}
+
+.world-label {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: #ffffffd9;
+  color: #4527a0;
+  font-size: 16px;
+  font-weight: 800;
+  pointer-events: none;
+}
+
+.prompt {
+  min-height: 26px;
+  margin: 0;
+  padding: 12px 16px;
+  color: #6d4c41;
+  font-weight: 700;
+}
+
+.sidebar {
+  display: grid;
+  gap: 18px;
+}
+
+.panel {
+  padding: 18px;
+}
+
+.panel p {
+  color: #546e7a;
+  line-height: 1.45;
+}
+
+.panel button + button {
+  margin-top: 8px;
+}
+
+.interaction-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.interaction-grid button {
+  display: flex;
+  min-height: 62px;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  background: #ff8fab;
+  box-shadow: 0 4px 0 #c2185b;
+  font-size: 13px;
+}
+
+.interaction-grid button[data-action="kick"] {
+  background: #ffb74d;
+  box-shadow: 0 4px 0 #e65100;
+}
+
+.interaction-grid button[data-action="emote"] {
+  background: #4cc9f0;
+  box-shadow: 0 4px 0 #0288d1;
+}
+
+.secondary-button {
+  background: #eceff1;
+  color: #37474f;
+  box-shadow: 0 4px 0 #b0bec5;
+}
+
+.secondary-button:hover:not(:disabled) {
+  box-shadow: 0 6px 0 #b0bec5;
+}
+
+.primary-button {
+  background: #7c4dff;
+}
+
+.games-panel {
+  background: #fff9e6ed;
+}
+
+.game-menu {
+  display: grid;
+  gap: 10px;
+}
+
+.game-menu button + button {
+  margin-top: 0;
+}
+
+.game-button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+}
+
+.game-button > span:first-child {
+  font-size: 28px;
+}
+
+.game-button small {
+  display: block;
+  margin-top: 3px;
+  color: #ffffffc9;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.uno-button {
+  background: #ff5d8f;
+  box-shadow: 0 4px 0 #c2185b;
+}
+
+.durak-button {
+  background: #4527a0;
+}
+
+.shooting-button {
+  background: #4cc9f0;
+  box-shadow: 0 4px 0 #0288d1;
+}
+
+.roulette-button {
+  background: #20c997;
+  box-shadow: 0 4px 0 #087f5b;
+}
+
+.duel-panel,
+.card-panel {
+  margin-top: 18px;
+}
+
+.panel-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.panel-heading h2 {
+  margin-bottom: 12px;
+}
+
+.turn-badge {
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: #fff3b0;
+  color: #6d4c41;
+  font-size: 13px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.duel-icon {
+  display: inline-block;
+  font-size: 38px;
+}
+
+.duel-players {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 14px 0;
+}
+
+.duel-player {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  border: 3px solid #eceff1;
+  border-radius: 14px;
+  background: #fafafa;
+  transition: border-color 0.2s ease, transform 0.2s ease;
+}
+
+.duel-player.active {
+  border-color: #ffca28;
+  background: #fff9e6;
+  transform: translateY(-3px);
+}
+
+.duel-avatar {
+  display: grid;
+  width: 48px;
+  height: 48px;
+  flex: 0 0 48px;
+  place-items: center;
+  border-radius: 50%;
+  background: #e8f5ff;
+  font-size: 28px;
+}
+
+.duel-player-info {
+  min-width: 0;
+  flex: 1;
+}
+
+.hp-bar {
+  height: 10px;
+  margin: 6px 0 4px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #ffcdd2;
+}
+
+.hp-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #ff5d8f, #ffca28);
+  transition: width 0.35s ease;
+}
+
+.duel-status,
+.duel-message,
+.card-status,
+.card-message {
+  white-space: pre-line;
+}
+
+.duel-message,
+.card-message {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #e8f5ff;
+  color: #285a9e !important;
+  font-weight: 700;
+}
+
+.duel-effect {
+  min-height: 44px;
+  font-size: 36px;
+  text-align: center;
+}
+
+.duel-effect[data-animation] {
+  animation: effect-pop 0.35s ease;
+}
+
+.buttons {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.buttons button + button {
+  margin-top: 0;
+}
+
+.card-table {
+  display: flex;
+  align-items: end;
+  gap: 18px;
+  margin: 16px 0;
+  padding: 16px;
+  overflow-x: auto;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #b388ff, #4cc9f0);
+}
+
+.pile {
+  display: grid;
+  min-width: 86px;
+  justify-items: center;
+  gap: 6px;
+}
+
+.pile-label,
+.pile-count {
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 800;
+  text-shadow: 0 1px 2px #0004;
+}
+
+.card-pile {
+  min-height: 108px;
+}
+
+.bot-hand {
+  display: flex;
+  min-height: 108px;
+  align-items: center;
+  justify-content: center;
+}
+
+.bot-hand .playing-card {
+  margin-left: -25px;
+  transform: rotate(5deg);
+}
+
+.bot-hand .playing-card:first-child {
+  margin-left: 0;
+}
+
+.more-cards {
+  margin-left: 5px;
+  color: #ffffff;
+  font-weight: 900;
+}
+
+.trump-panel {
+  display: grid;
+  gap: 5px;
+  padding: 10px;
+  border-radius: 12px;
+  background: #ffffffdd;
+  color: #4527a0;
+  text-align: center;
+}
+
+.card-attacks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 12px 0;
+  padding: 12px;
+  border-radius: 12px;
+  background: #fff3e0;
+}
+
+.attack-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.attack-arrow {
+  color: #e65100;
+  font-size: 22px;
+  font-weight: 900;
+}
+
+.waiting-defense {
+  color: #e65100;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.card-status {
+  color: #4527a0 !important;
+  font-weight: 700;
+}
+
+.card-hand {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  min-height: 118px;
+  margin: 14px 0;
+  padding: 12px;
+  border-radius: 14px;
+  background: #e8f5ff;
+}
+
+.playing-card {
+  position: relative;
+  display: flex;
+  width: 76px;
+  height: 108px;
+  flex: 0 0 76px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 6px;
+  border: 3px solid #ffffff;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #263238;
+  box-shadow: 0 5px 0 #0002, 0 8px 15px #0002;
+  font: inherit;
+  text-align: center;
+  animation: card-deal 0.28s ease both;
+}
+
+button.playing-card {
+  width: 76px;
+  box-shadow: 0 5px 0 #0002, 0 8px 15px #0002;
+}
+
+button.playing-card:hover:not(:disabled) {
+  transform: translateY(-8px) rotate(-2deg);
+  box-shadow: 0 10px 0 #0002, 0 14px 20px #0003;
+}
+
+.playing-card:disabled {
+  opacity: 0.65;
+  filter: grayscale(0.2) brightness(0.92);
+}
+
+.card-rank {
+  font-size: 28px;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.card-symbol {
+  margin-top: 8px;
+  font-size: 25px;
+  line-height: 1;
+}
+
+.playing-card.red,
+.playing-card.hearts,
+.playing-card.diamonds {
+  color: #e53935;
+}
+
+.playing-card.blue {
+  background: #e3f2fd;
+  color: #1565c0;
+}
+
+.playing-card.green {
+  background: #e8f5e9;
+  color: #2e7d32;
+}
+
+.playing-card.yellow {
+  background: #fff9c4;
+  color: #f9a825;
+}
+
+.playing-card.wild {
+  background: linear-gradient(135deg, #ff5d8f, #9d4edd 50%, #00b4d8);
+  color: #ffffff;
+}
+
+.playing-card.uno.red,
+.playing-card.uno.blue,
+.playing-card.uno.green,
+.playing-card.uno.yellow,
+.playing-card.uno.wild {
+  color: #ffffff;
+  border-color: #ffffff;
+  text-shadow: 0 2px 3px #0009;
+}
+
+.playing-card.uno.red {
+  background: #ff4757;
+}
+
+.playing-card.uno.blue {
+  background: #008cff;
+}
+
+.playing-card.uno.green {
+  background: #00c853;
+}
+
+.playing-card.uno.yellow {
+  background: #ffd000;
+}
+
+.playing-card.hearts,
+.playing-card.diamonds {
+  background: #fff5f5;
+}
+
+.playing-card.clubs,
+.playing-card.spades {
+  background: #f5f5f5;
+  color: #263238;
+}
+
+.playing-card.card-back {
+  border-color: #ffffff;
+  background: repeating-linear-gradient(45deg, #7c4dff, #7c4dff 8px, #4527a0 8px, #4527a0 16px);
+  color: #ffffff;
+  font-size: 20px;
+  font-weight: 900;
+  letter-spacing: 1px;
+}
+
+.playing-card.card-small {
+  width: 48px;
+  height: 68px;
+  flex-basis: 48px;
+  border-width: 2px;
+  border-radius: 7px;
+}
+
+.card-small .card-rank {
+  font-size: 18px;
+}
+
+.card-small .card-symbol {
+  margin-top: 4px;
+  font-size: 16px;
+}
+
+.bot-hand .playing-card.card-small {
+  width: 38px;
+  height: 56px;
+  flex-basis: 38px;
+  font-size: 12px;
+}
+
+.empty-pile {
+  display: grid;
+  width: 76px;
+  height: 108px;
+  place-items: center;
+  border: 2px dashed #ffffffaa;
+  border-radius: 10px;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.uno-colors {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 0;
+  padding: 10px;
+  border-radius: 12px;
+  background: #fff3b0;
+  color: #4e342e;
+  font-weight: 700;
+}
+
+.uno-colors button {
+  width: 48px;
+  padding: 7px;
+  background: #ffffff;
+  color: #263238;
+  box-shadow: 0 3px 0 #b0bec5;
+  font-size: 22px;
+}
+
+.card-buttons {
+  margin-top: 12px;
+}
+
+.footer {
+  margin-top: 18px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: #ffffffb8;
+  color: #4527a0;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.interact-button {
+  width: calc(100% - 32px);
+  margin: 0 16px 16px;
+  background: #ff8f00;
+  box-shadow: 0 4px 0 #e65100;
+}
+
+.touch-controls {
+  display: none;
+  grid-template-columns: repeat(3, 64px);
+  grid-template-areas: ". up ." "left down right";
+  gap: 8px;
+  justify-content: center;
+  padding: 0 16px 16px;
+  touch-action: none;
+}
+
+.touch-controls button {
+  width: 64px;
+  height: 56px;
+  padding: 0;
+  background: #4cc9f0;
+  box-shadow: 0 4px 0 #0288d1;
+  font-size: 24px;
+}
+
+[data-move="up"] {
+  grid-area: up;
+}
+
+[data-move="down"] {
+  grid-area: down;
+}
+
+[data-move="left"] {
+  grid-area: left;
+}
+
+[data-move="right"] {
+  grid-area: right;
+}
+
+@keyframes card-deal {
+  from {
+    opacity: 0;
+    transform: translateY(18px) rotate(-6deg) scale(0.85);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) rotate(0) scale(1);
+  }
+}
+
+@keyframes effect-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.4) rotate(-20deg);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.35) rotate(10deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0);
+  }
+}
+
+@media (max-width: 800px), (pointer: coarse) {
+  .touch-controls {
+    display: grid;
+  }
+}
+
+@media (max-width: 800px) {
+  .app {
+    padding: 12px;
+  }
+
+  .header {
+    align-items: start;
+    flex-direction: column;
+  }
+
+  .score {
+    width: 100%;
+    text-align: left;
+  }
+
+  .layout {
+    grid-template-columns: 1fr;
+  }
+
+  button {
+    min-height: 44px;
+  }
+
+  .card-table {
+    gap: 12px;
+    padding: 12px;
+  }
+}
+
+@media (max-width: 480px) {
+  h1 {
+    font-size: 32px;
+  }
+
+  .panel {
+    padding: 14px;
+  }
+
+  .buttons,
+  .duel-players {
+    grid-template-columns: 1fr;
+  }
+
+  .playing-card,
+  button.playing-card {
+    width: 66px;
+    height: 96px;
+    flex-basis: 66px;
+  }
+
+  .card-rank {
+    font-size: 24px;
+  }
+
+  .uno-colors {
+    flex-wrap: wrap;
+  }
+}
+
+.canvas-wrap.world-3d-ready {
+  aspect-ratio: 16 / 9;
+}
+
+.canvas-wrap.world-3d-ready #game {
+  display: none;
+}
+
+.canvas-wrap.world-3d-ready #world-3d {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.world-game-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+}
+
+.world-game-layer > .panel {
+  position: absolute;
+  margin: 0;
+  pointer-events: auto;
+}
+
+.world-game-layer .card-panel {
+  inset: 52px 3% 3%;
+  display: flex;
+  flex-direction: column;
+  padding: 12px;
+  overflow-y: auto;
+  background: #ffffffc7;
+}
+
+.world-game-layer .duel-panel {
+  inset: 60px 12% 5%;
+  overflow-y: auto;
+  background: #fffffff0;
+}
+
+.canvas-wrap.game-active #prompt,
+.canvas-wrap.game-active #interact,
+.canvas-wrap.game-active .touch-controls {
+  display: none;
+}
+
+.world-game-layer .card-description,
+.world-game-layer .card-status {
+  display: none;
+}
+
+.world-game-layer .card-table {
+  flex: 0 0 auto;
+  gap: 10px;
+  margin: 6px 0;
+  padding: 8px;
+}
+
+.world-game-layer .card-pile,
+.world-game-layer .bot-hand {
+  min-height: 82px;
+}
+
+.world-game-layer .card-pile .playing-card,
+.world-game-layer .bot-hand .playing-card {
+  width: 56px;
+  height: 78px;
+  flex-basis: 56px;
+}
+
+.world-game-layer .card-attacks {
+  max-height: 64px;
+  margin: 6px 0;
+  padding: 6px;
+  overflow-y: auto;
+}
+
+.world-game-layer .card-message {
+  margin: 6px 0;
+  padding: 6px 8px;
+}
+
+.world-game-layer .card-hand {
+  margin-top: auto;
+}
+
+.world-game-layer .card-buttons {
+  flex: 0 0 auto;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.world-game-layer .card-buttons button {
+  min-height: 36px;
+  padding: 7px 4px;
+  font-size: 11px;
+}
+
+.world-game-layer .uno-colors {
+  margin: 4px 0;
+  padding: 6px;
+}
+
+.card-hand {
+  display: flex;
+  flex-wrap: nowrap;
+  justify-content: center;
+  align-items: flex-end;
+  gap: 0;
+  min-height: 150px;
+  margin: 14px 0;
+  padding: 20px 20px 8px;
+  overflow: visible;
+  background: transparent;
+}
+
+.card-hand .playing-card {
+  z-index: var(--card-z, 0);
+  margin-left: -18px;
+  transform: translateY(var(--card-offset, 0px)) rotate(var(--card-rotate, 0deg));
+  transform-origin: 50% 120%;
+  transition: transform 0.18s ease, box-shadow 0.18s ease, filter 0.18s ease;
+  animation: card-fan-in 0.28s ease;
+}
+
+.card-hand .playing-card:first-child {
+  margin-left: 0;
+}
+
+.card-hand .playing-card:hover:not(:disabled) {
+  z-index: 30;
+  transform: translateY(calc(var(--card-offset, 0px) - 18px)) rotate(0deg) scale(1.08);
+}
+
+@keyframes card-fan-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.emotion-wheel {
+  position: absolute;
+  z-index: 30;
+  top: 50%;
+  left: 50%;
+  width: 260px;
+  height: 260px;
+  transform: translate(-50%, -50%);
+  border: 4px solid #ffffff;
+  border-radius: 50%;
+  background: #fffffff0;
+  box-shadow: 0 12px 35px #28558855;
+}
+
+.emotion-wheel-title {
+  position: absolute;
+  top: 30%;
+  left: 50%;
+  transform: translateX(-50%);
+  color: #4527a0;
+  font-weight: 900;
+  white-space: nowrap;
+}
+
+.emotion-wheel button {
+  position: absolute;
+  display: flex;
+  width: 72px;
+  min-height: 54px;
+  padding: 5px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  border-radius: 50%;
+  background: #ff8fab;
+  box-shadow: 0 4px 0 #c2185b;
+  font-size: 22px;
+}
+
+.emotion-wheel button small {
+  font-size: 10px;
+}
+
+.emotion-wheel button[data-emotion="dance"] {
+  top: 8px;
+  left: 94px;
+}
+
+.emotion-wheel button[data-emotion="wave"] {
+  top: 62px;
+  left: 178px;
+}
+
+.emotion-wheel button[data-emotion="laugh"] {
+  top: 166px;
+  left: 178px;
+}
+
+.emotion-wheel button[data-emotion="sad"] {
+  top: 198px;
+  left: 94px;
+}
+
+.emotion-wheel button[data-emotion="surprise"] {
+  top: 166px;
+  left: 10px;
+}
+
+.emotion-wheel .emotion-close {
+  top: 103px;
+  left: 110px;
+  width: 40px;
+  min-height: 40px;
+  height: 40px;
+  padding: 0;
+  background: #7c4dff;
+  font-size: 24px;
+}
+
+@media (max-width: 800px) {
+  .world-game-layer .card-panel {
+    inset: 44px 2% 2%;
+    padding: 8px;
+  }
+
+  .world-game-layer .card-buttons {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 480px) {
+  .card-hand {
+    padding-right: 8px;
+    padding-left: 8px;
+  }
+
+  .card-hand .playing-card {
+    margin-left: -28px;
+  }
+
+  .world-game-layer .card-panel {
+    inset: 40px 1% 1%;
+    padding: 6px;
+  }
+
+  .world-game-layer .card-table {
+    gap: 6px;
+    padding: 5px;
+  }
+
+  .world-game-layer .card-pile .playing-card,
+  .world-game-layer .bot-hand .playing-card {
+    width: 44px;
+    height: 62px;
+    flex-basis: 44px;
+  }
+
+  .world-game-layer .card-hand {
+    min-height: 112px;
+  }
+}
+
+.app {
+  max-width: none;
+  padding: 16px;
+}
+
+.layout {
+  display: block;
+}
+
+.sidebar {
+  display: none;
+}
+
+.header {
+  padding: 10px 14px;
+}
+
+.brand-icon {
+  width: 44px;
+  height: 44px;
+  font-size: 26px;
+}
+
+h1 {
+  font-size: 30px;
+}
+
+.message {
+  min-height: 0;
+  margin: 8px 0;
+  padding: 6px 10px;
+}
+
+.score {
+  padding: 6px 10px;
+  font-size: 12px;
+}
+
+.canvas-wrap > .interaction-panel {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  z-index: 25;
+  width: min(300px, 80%);
+  padding: 12px;
+  background: #fffffff0;
+}
+
+.look-button {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  z-index: 26;
+  width: auto;
+  min-width: 100px;
+  padding: 8px 12px;
+  background: #ffca28;
+  color: #4527a0;
+  box-shadow: 0 4px 0 #f57f17;
+}
+
+.world-game-layer .card-panel,
+.world-game-layer .duel-panel {
+  inset: 12px 12px auto;
+  max-height: 34%;
+  padding: 8px;
+  overflow-y: auto;
+  background: #fffffff0;
+}
+
+.world-game-layer .panel-heading h2 {
+  margin-bottom: 4px;
+  font-size: 16px;
+}
+
+.world-game-layer .card-message,
+.world-game-layer .duel-message {
+  margin: 4px 0;
+  padding: 4px 6px;
+  font-size: 12px;
+}
+
+.world-game-layer .card-buttons,
+.world-game-layer .duel-panel .buttons {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.world-game-layer .card-buttons button,
+.world-game-layer .duel-panel .buttons button {
+  min-height: 30px;
+  padding: 4px;
+  font-size: 10px;
+}
+
+.canvas-wrap.world-3d-ready .world-game-layer .card-description,
+.canvas-wrap.world-3d-ready .world-game-layer .card-status,
+.canvas-wrap.world-3d-ready .world-game-layer .card-table,
+.canvas-wrap.world-3d-ready .world-game-layer .card-attacks,
+.canvas-wrap.world-3d-ready .world-game-layer .card-hand,
+.canvas-wrap.world-3d-ready .world-game-layer .duel-description,
+.canvas-wrap.world-3d-ready .world-game-layer .duel-players,
+.canvas-wrap.world-3d-ready .world-game-layer .duel-status,
+.canvas-wrap.world-3d-ready .world-game-layer .duel-effect {
+  display: none;
+}
+
+.canvas-wrap:not(.world-3d-ready) .world-game-layer .card-panel {
+  inset: 52px 3% 3%;
+  max-height: none;
+}
+
+.canvas-wrap:not(.world-3d-ready) .world-game-layer .duel-panel {
+  inset: 60px 12% 5%;
+  max-height: none;
+}

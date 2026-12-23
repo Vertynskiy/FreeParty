@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FreeParty — яркая компания игр</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="app">
+    <header class="header">
+      <div class="brand">
+        <span class="brand-icon" aria-hidden="true">🎲</span>
+        <div>
+          <p class="eyebrow">локальный прототип</p>
+          <h1>FreeParty</h1>
+        </div>
+      </div>
+      <div id="score" class="score"></div>
+    </header>
+    <p id="message" class="message" aria-live="polite"></p>
+    <div class="layout">
+      <section class="canvas-wrap">
+        <canvas id="game" width="960" height="540">Ваш браузер не поддерживает canvas.</canvas>
+        <canvas id="world-3d" width="960" height="540" hidden>Ваш браузер не поддерживает WebGL.</canvas>
+        <div class="world-label">☀️ Sunny Town</div>
+        <p id="prompt" class="prompt"></p>
+        <button id="interact" class="interact-button" type="button">Взаимодействие с NPC</button>
+        <div class="touch-controls" aria-label="Кнопки движения">
+          <button type="button" data-move="up" aria-label="Вверх">↑</button>
+          <button type="button" data-move="left" aria-label="Влево">←</button>
+          <button type="button" data-move="down" aria-label="Вниз">↓</button>
+          <button type="button" data-move="right" aria-label="Вправо">→</button>
+        </div>
+        <div id="world-game-layer" class="world-game-layer" hidden></div>
+        <button id="look-button" class="look-button" type="button" hidden>Глянуть</button>
+        <div id="emotion-wheel" class="emotion-wheel" hidden aria-label="Колесо эмоций">
+          <span class="emotion-wheel-title">Эмоции</span>
+          <button type="button" data-emotion="dance">💃<small>Танец</small></button>
+          <button type="button" data-emotion="wave">👋<small>Помахать</small></button>
+          <button type="button" data-emotion="laugh">😂<small>Смех</small></button>
+          <button type="button" data-emotion="sad">😢<small>Грусть</small></button>
+          <button type="button" data-emotion="surprise">😲<small>Удивление</small></button>
+          <button id="close-emotion-wheel" class="emotion-close" type="button" aria-label="Закрыть">×</button>
+        </div>
+      </section>
+      <aside class="sidebar">
+        <section id="interaction-panel" class="panel interaction-panel" hidden>
+          <h2>Взаимодействие</h2>
+          <p id="interaction-title"></p>
+          <div class="interaction-grid">
+            <button type="button" data-action="kiss">💋 <span>Поцеловать</span></button>
+            <button type="button" data-action="kick">👟 <span>Пнуть</span></button>
+            <button type="button" data-action="emote">😄 <span>Колесо эмоций</span></button>
+          </div>
+          <button id="close-interaction" class="secondary-button" type="button">Назад</button>
+        </section>
+        <section class="panel games-panel">
+          <h2>Локации</h2>
+          <div class="game-menu">
+            <button id="start-uno" class="game-button uno-button" type="button"><span>🃏</span><span>Игровой зал<small>Уно: войти и сыграть</small></span></button>
+            <button id="start-durak" class="game-button durak-button" type="button"><span>♠️</span><span>Бар «Дурак»<small>36 карт, игра за столом</small></span></button>
+            <button id="start-shooting" class="game-button shooting-button" type="button"><span>🎯</span><span>Тир<small>дуэль на удачу</small></span></button>
+            <button id="start-duel" class="game-button roulette-button" type="button"><span>🎡</span><span>Рулетка<small>пародия для двоих</small></span></button>
+          </div>
+        </section>
+      </aside>
+    </div>
+    <section id="duel-panel" class="panel duel-panel" hidden>
+      <div class="panel-heading">
+        <h2 id="duel-title"></h2>
+        <span id="duel-icon" class="duel-icon" aria-hidden="true">🏏</span>
+      </div>
+      <p id="duel-description"></p>
+      <div id="duel-players" class="duel-players"></div>
+      <p id="duel-status" class="duel-status"></p>
+      <p id="duel-message" class="duel-message" aria-live="polite"></p>
+      <div id="duel-effect" class="duel-effect" aria-hidden="true"></div>
+      <div class="buttons">
+        <button id="shoot" class="primary-button" type="button">Выстрелить</button>
+        <button id="reload" class="secondary-button" type="button">Перезарядить</button>
+        <button id="rematch" class="primary-button" type="button" hidden>Реванш</button>
+        <button id="exit-duel" class="secondary-button" type="button">В мир</button>
+      </div>
+    </section>
+    <section id="card-panel" class="panel card-panel" hidden>
+      <div class="panel-heading">
+        <h2 id="card-title"></h2>
+        <span id="card-turn" class="turn-badge"></span>
+      </div>
+      <p id="card-description"></p>
+      <div class="card-table">
+        <div class="pile">
+          <span class="pile-label">Колода</span>
+          <div id="deck-pile" class="card-pile"></div>
+          <span id="deck-count" class="pile-count"></span>
+        </div>
+        <div class="pile">
+          <span class="pile-label">Сброс</span>
+          <div id="discard-pile" class="card-pile"></div>
+        </div>
+        <div class="pile bot-pile">
+          <span class="pile-label">Бот</span>
+          <div id="bot-hand" class="bot-hand"></div>
+          <span id="bot-count" class="pile-count"></span>
+        </div>
+        <div id="trump-panel" class="trump-panel" hidden>
+          <span>Козырь</span>
+          <strong id="trump"></strong>
+        </div>
+      </div>
+      <div id="card-attacks" class="card-attacks" hidden></div>
+      <p id="card-status" class="card-status"></p>
+      <p id="card-message" class="card-message" aria-live="polite"></p>
+      <div id="card-hand" class="card-hand" aria-label="Карты в руке"></div>
+      <div id="uno-colors" class="uno-colors" hidden>
+        <span>Выберите цвет джокера:</span>
+        <button type="button" data-color="red">🔴</button>
+        <button type="button" data-color="blue">🔵</button>
+        <button type="button" data-color="green">🟢</button>
+        <button type="button" data-color="yellow">🟡</button>
+      </div>
+      <div class="buttons card-buttons">
+        <button id="card-draw" class="primary-button" type="button">Взять карту</button>
+        <button id="card-take" class="secondary-button" type="button" hidden>Взять атаку</button>
+        <button id="card-pass" class="secondary-button" type="button" hidden>Пройти</button>
+        <button id="card-restart" class="primary-button" type="button" hidden>Ещё раз</button>
+        <button id="exit-card" class="secondary-button" type="button">В мир</button>
+      </div>
+    </section>
+    <footer class="footer">
+      WASD или стрелки — движение · E — вход в локацию или общение · 3 — колесо эмоций · F — рулетка
+    </footer>
+  </main>
+  <script src="game.js"></script>
+  <script src="cards.js"></script>
+  <script src="vendor/three.min.js"></script>
+  <script src="world3d.js"></script>
+  <script src="main.js"></script>
+</body>
+</html>
