@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FreeParty</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="app">
+    <header class="header">
+      <div>
+        <p class="eyebrow">локальный прототип</p>
+        <h1>FreeParty</h1>
+      </div>
+      <div id="score" class="score"></div>
+    </header>
+    <p id="message" class="message" aria-live="polite"></p>
+    <div class="layout">
+      <section class="canvas-wrap">
+        <canvas id="game" width="960" height="540">Ваш браузер не поддерживает canvas.</canvas>
+        <p id="prompt" class="prompt"></p>
+      </section>
+      <aside class="sidebar">
+        <section id="interaction-panel" class="panel" hidden>
+          <h2>Взаимодействие</h2>
+          <p id="interaction-title"></p>
+          <button type="button" data-action="kiss">1 — Поцеловать</button>
+          <button type="button" data-action="kick">2 — Пнуть</button>
+          <button type="button" data-action="emote">3 — Эмоция</button>
+          <button id="close-interaction" type="button">Esc — назад</button>
+        </section>
+        <section class="panel">
+          <h2>Локальный дуэль</h2>
+          <p>Два игрока на одной клавиатуре. Победа даёт 100 очков.</p>
+          <button id="start-duel" type="button">F — начать дуэль</button>
+        </section>
+      </aside>
+    </div>
+    <section id="duel-panel" class="panel duel-panel" hidden>
+      <h2>Хлопушечная рулетка — пародия</h2>
+      <p>6 патронов: 2 хлопушки, 1 лягушка, 3 воды. Выстрел по сопернику наносит урон, вода не наносит урона.</p>
+      <p id="duel-status" class="duel-status"></p>
+      <p id="duel-message" class="duel-message"></p>
+      <div class="buttons">
+        <button id="shoot" type="button">1 — Выстрелить</button>
+        <button id="reload" type="button">2 — Перезарядить</button>
+        <button id="rematch" type="button" hidden>1 — Реванш</button>
+        <button id="exit-duel" type="button">Esc — в мир</button>
+      </div>
+    </section>
+    <footer class="footer">
+      WASD или стрелки — движение · E — взаимодействие · F — дуэль · Esc — закрывать меню
+    </footer>
+  </main>
+  <script src="game.js"></script>
+  <script src="main.js"></script>
+</body>
+</html>
